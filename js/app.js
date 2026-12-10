@@ -112,14 +112,14 @@
       ? `
         <a href="dashboard.html" class="nav-user-chip" title="Open ${user.role.toUpperCase()} Portal">
           <span class="nav-avatar">${user.name.slice(0, 2).toUpperCase()}</span>
-          <span>${user.name.split(" ")[0]} (${user.role.toUpperCase()})</span>
+          <span class="nav-chip-label">${user.name.split(" ")[0]} (${user.role.toUpperCase()})</span>
           ${user.role === "ngo" && pendingCount > 0 ? `<span class="badge badge-amber" style="padding:0.1rem 0.45rem;">${pendingCount}</span>` : ""}
         </a>
         <button class="btn btn-ghost btn-sm" id="nav-logout-btn">Logout</button>
       `
       : `
         <a href="login.html" class="btn btn-secondary btn-sm">Login</a>
-        <a href="donate.html" class="btn btn-primary btn-sm">Donate Now</a>
+        <a href="donate.html" class="btn btn-primary btn-sm nav-hide-xs">Donate Now</a>
       `;
 
     header.innerHTML = `
@@ -140,7 +140,16 @@
     const toggle = document.getElementById("mobile-toggle");
     const list = document.getElementById("nav-links");
     if (toggle && list) {
-      toggle.addEventListener("click", () => list.classList.toggle("open"));
+      toggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        list.classList.toggle("open");
+      });
+      list.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => list.classList.remove("open"));
+      });
+      document.addEventListener("click", (e) => {
+        if (!header.contains(e.target)) list.classList.remove("open");
+      });
     }
 
     const logoutBtn = document.getElementById("nav-logout-btn");

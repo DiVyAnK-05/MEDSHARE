@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Medicine Detail &amp; Time-Slot Scheduling — MedShare</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
   <header class="site-header" id="site-header"></header>
 
@@ -54,7 +58,7 @@
                   <button type="button" class="tab-btn" id="tab-expiry">${med.donationType === "essentials" && (!med.expiry || med.expiry === "N/A") ? "Condition / Seal Proof" : "Expiry Proof"}</button>
                 </div>
               </div>
-              <div style="border-radius:var(--radius-lg);overflow:hidden;background:var(--bg-soft-blue);border:1px solid var(--border);height:320px;">
+              <div class="detail-photo-box" style="border-radius:var(--radius-lg);overflow:hidden;background:var(--bg-soft-blue);border:1px solid var(--border);height:320px;">
                 <img id="detail-photo" src="${med.frontImg}" alt="${med.name}" style="width:100%;height:100%;object-fit:contain;">
               </div>
             </div>
@@ -66,7 +70,7 @@
                 <span class="badge badge-green">NGO Audited &amp; Approved</span>
               </div>
               <h3 style="margin:0.5rem 0 0.35rem;">${med.aiReport?.summary || "Label, clarity, and expiry buffer verified."}</h3>
-              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0.75rem;margin-top:1rem;font-size:0.84rem;">
+              <div class="ai-cert-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:0.75rem;margin-top:1rem;font-size:0.84rem;">
                 <div style="background:rgba(255,255,255,0.06);padding:0.75rem;border-radius:12px;">
                   <div class="mono-label" style="color:#94a3b8;">Clarity Score</div>
                   <strong style="font-size:1.05rem;">${med.aiReport?.clarityScore || 95}% Sharp</strong>
@@ -227,8 +231,21 @@
   </script>
   <style>
     @media (max-width: 960px) {
-      .detail-grid { grid-template-columns: 1fr !important; }
+      .detail-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .detail-photo-box {
+        height: 240px !important;
+      }
+
+      .ai-cert-grid {
+        grid-template-columns: 1fr !important;
+      }
     }
   </style>
 </body>
+
 </html>
