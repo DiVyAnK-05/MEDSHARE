@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ecfdf5"/>
+      <stop offset="100%" stop-color="#d1fae5"/>
+    </linearGradient>
+    <filter id="shadow2" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#0f172a" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+  <rect width="640" height="420" rx="24" fill="url(#bg2)"/>
+  <g filter="url(#shadow2)" transform="translate(85, 65)">
+    <rect width="470" height="290" rx="22" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+    <rect x="24" y="26" width="422" height="106" rx="14" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="42" y="56" font-family="monospace" font-size="15" font-weight="bold" fill="#0f172a">COMPOSITION: PARACETAMOL IP 650 MG</text>
+    <text x="42" y="82" font-family="Arial, sans-serif" font-size="13" fill="#475569">MFG LIC NO: MNB/09/742 • KEEP OUT OF REACH OF CHILDREN</text>
+    <text x="42" y="108" font-family="Arial, sans-serif" font-size="13" fill="#475569">DOSAGE: AS DIRECTED BY PHYSICIAN • UNOPENED BLISTER PACK</text>
+    <rect x="24" y="152" width="422" height="110" rx="14" fill="#0f172a"/>
+    <text x="46" y="185" font-family="monospace" font-size="15" fill="#94a3b8">BATCH NO : ML2608B</text>
+    <text x="46" y="213" font-family="monospace" font-size="15" fill="#94a3b8">MFG DATE : AUG 2026</text>
+    <text x="46" y="244" font-family="monospace" font-size="22" font-weight="bold" fill="#bef264">EXP DATE : AUG 2028</text>
+    <rect x="330" y="176" width="96" height="58" rx="8" fill="#1e293b" stroke="#334155"/>
+    <rect x="342" y="188" width="6" height="34" fill="#f8fafc"/>
+    <rect x="352" y="188" width="3" height="34" fill="#f8fafc"/>
+    <rect x="359" y="188" width="8" height="34" fill="#f8fafc"/>
+    <rect x="372" y="188" width="4" height="34" fill="#f8fafc"/>
+    <rect x="381" y="188" width="7" height="34" fill="#f8fafc"/>
+    <rect x="392" y="188" width="3" height="34" fill="#f8fafc"/>
+    <rect x="400" y="188" width="10" height="34" fill="#f8fafc"/>
+  </g>
+</svg>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medicine Detail &amp; Time-Slot Scheduling — MedShare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header" id="site-header"></header>
+
+  <main class="section-sm">
+    <div class="container" id="detail-root"></div>
+  </main>
+
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/ai-engine.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const root = document.getElementById("detail-root");
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id");
+      const med = (id && MedShareData.getMedicineById(id)) || MedShareData.getLiveMedicines()[0];
+
+      if (!med) {
+        root.innerHTML = `<div class="panel"><h2>Medicine not found</h2><a href="browse.html" class="btn btn-primary btn-sm">Back to Browse</a></div>`;
+        return;
+      }
+
+      const hub = MedShareData.HUBS.find((h) => h.id === med.hubId) || MedShareData.HUBS[0];
+      const managingNgo = MedShareData.resolveMedicineNgo(med);
+      const exp = MedShareUI.formatExpiryBadge(med.expiry);
+      const user = MedShareData.getCurrentUser();
+
+      root.innerHTML = `
+        <div style="margin-bottom:1.25rem;">
+          <a href="browse.html" class="mono-label" style="color:var(--blue-600);">← Back to Available Medicines</a>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:2rem;align-items:start;" class="detail-grid">
+          <!-- Left Visuals + AI Verification Certificate -->
+          <div style="display:flex;flex-direction:column;gap:1.5rem;">
+            <div class="panel" style="padding:1.25rem;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;flex-wrap:wrap;gap:0.5rem;">
+                <span class="badge badge-ai">✦ AI Confidence ${med.aiReport?.confidence || 96}%</span>
+                <div class="tabs">
+                  <button type="button" class="tab-btn active" id="tab-front">Front / Overview</button>
+                  <button type="button" class="tab-btn" id="tab-expiry">${med.donationType === "essentials" && (!med.expiry || med.expiry === "N/A") ? "Condition / Seal Proof" : "Expiry Proof"}</button>
+                </div>
+              </div>
+              <div style="border-radius:var(--radius-lg);overflow:hidden;background:var(--bg-soft-blue);border:1px solid var(--border);height:320px;">
+                <img id="detail-photo" src="${med.frontImg}" alt="${med.name}" style="width:100%;height:100%;object-fit:contain;">
+              </div>
+            </div>
+
+            <!-- AI Verification Report Card -->
+            <div class="panel" style="background:#0f172a;color:#f8fafc;border:none;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+                <span class="mono-label" style="color:var(--lime-accent);">AI Verification Certificate</span>
+                <span class="badge badge-green">NGO Audited &amp; Approved</span>
+              </div>
+              <h3 style="margin:0.5rem 0 0.35rem;">${med.aiReport?.summary || "Label, clarity, and expiry buffer verified."}</h3>
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0.75rem;margin-top:1rem;font-size:0.84rem;">
+                <div style="background:rgba(255,255,255,0.06);padding:0.75rem;border-radius:12px;">
+                  <div class="mono-label" style="color:#94a3b8;">Clarity Score</div>
+                  <strong style="font-size:1.05rem;">${med.aiReport?.clarityScore || 95}% Sharp</strong>
+                </div>
+                <div style="background:rgba(255,255,255,0.06);padding:0.75rem;border-radius:12px;">
+                  <div class="mono-label" style="color:#94a3b8;">Seal / Hygiene</div>
+                  <strong style="font-size:1.05rem;">${med.aiReport?.sealStatus || "Intact Seal"}</strong>
+                </div>
+                <div style="background:rgba(255,255,255,0.06);padding:0.75rem;border-radius:12px;">
+                  <div class="mono-label" style="color:#94a3b8;">Safety Classification</div>
+                  <strong>${med.aiReport?.scheduleRisk || "Standard Community Med"}</strong>
+                </div>
+                <div style="background:rgba(255,255,255,0.06);padding:0.75rem;border-radius:12px;">
+                  <div class="mono-label" style="color:#94a3b8;">Assigned NGO Runner</div>
+                  <strong>${med.assignedEmployee || "Pehchaan Hub Volunteer"}</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Details + Time-Slot Receiver Scheduler -->
+          <div style="display:flex;flex-direction:column;gap:1.5rem;">
+            <div class="panel">
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.75rem;">
+                <span class="badge ${exp.cls}">${exp.text}</span>
+                <span class="badge ${med.pricingMode === "free" ? "badge-free" : "badge-cost"}">
+                  ${med.pricingMode === "free" ? "100% Free Donation" : "₹" + med.priceAmount + " Subsidized Recovery"}
+                </span>
+                <span class="badge badge-blue">${med.category}</span>
+              </div>
+
+              <h1 style="margin:0 0 0.35rem;font-size:1.9rem;letter-spacing:-0.03em;">${med.name}</h1>
+              <p style="margin:0 0 1rem;color:var(--ink-muted);font-weight:500;">${med.salt} • ${med.brand}</p>
+
+              <div style="display:grid;gap:0.6rem;padding:1rem;border-radius:var(--radius-md);background:var(--bg-page);border:1px solid var(--border);font-size:0.88rem;">
+                <div><strong>Quantity:</strong> ${med.quantity}</div>
+                <div><strong>Donor Source:</strong> ${med.donorName} (${med.donorType})</div>
+                <div><strong>Location / Hub:</strong> ${hub.name} — ${med.area} (${hub.distance})</div>
+                <div><strong>Verified &amp; Managed By:</strong> ${managingNgo.name}</div>
+                <div><strong>Condition Notes:</strong> ${med.conditionNotes}</div>
+              </div>
+            </div>
+
+            <!-- Receiver Time-Slot Request Form -->
+            <form id="request-form" class="panel">
+              <span class="mono-label" style="color:var(--blue-600);">Zero-Waste Time-Slot Scheduler</span>
+              <h2 style="margin:0.3rem 0 0.4rem;font-size:1.35rem;">Request This &amp; Pick Free Time-Slot</h2>
+              <p style="margin:0 0 1.1rem;font-size:0.85rem;color:var(--ink-muted);">
+                Choose an exact window when you are free so our NGO delivery bike does not waste time or fuel.
+              </p>
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="req-name">Receiver / Patient Name *</label>
+                  <input type="text" id="req-name" class="input" value="${user ? user.name : ""}" placeholder="e.g., Priya Verma" required>
+                </div>
+                <div class="form-group">
+                  <label for="req-phone">Phone Number *</label>
+                  <input type="tel" id="req-phone" class="input" value="${user ? user.phone : ""}" placeholder="+91 97XXX XXXXX" required>
+                </div>
+                <div class="form-group full">
+                  <label for="req-area">Sector / Address near KIET Ghaziabad *</label>
+                  <input type="text" id="req-area" class="input" value="${user ? user.area : ""}" placeholder="e.g., Vasundhara Sector 12 or KIET Gate 1" required>
+                </div>
+                <div class="form-group">
+                  <label for="req-mode">Collection Mode *</label>
+                  <select id="req-mode" class="select">
+                    <option value="ngo_delivery">NGO Scheduled Delivery (Time-Slot)</option>
+                    <option value="hub_pickup">Self-Pickup at ${hub.name}</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="req-slot">Select Your Free Time-Slot *</label>
+                  <select id="req-slot" class="select">
+                    <option value="Today 5:00 PM – 6:30 PM">Today 5:00 PM – 6:30 PM</option>
+                    <option value="Tomorrow 10:00 AM – 12:00 PM">Tomorrow 10:00 AM – 12:00 PM</option>
+                    <option value="Tomorrow 4:00 PM – 6:00 PM">Tomorrow 4:00 PM – 6:00 PM</option>
+                    <option value="Weekend 11:00 AM – 1:00 PM">Weekend 11:00 AM – 1:00 PM</option>
+                  </select>
+                </div>
+                <div class="form-group full">
+                  <label for="req-note">Prescription / Availability Note</label>
+                  <textarea id="req-note" class="textarea" placeholder="Optional note for NGO runner (e.g., call 10 mins before reaching Gate 2)..."></textarea>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width:100%;margin-top:1.15rem;">
+                Confirm Time-Slot &amp; Request Item →
+              </button>
+            </form>
+
+            <div id="request-confirmation" class="panel" style="display:none;background:var(--bg-soft-green);border-color:var(--green-500);">
+              <span class="badge badge-green">✓ Time-Slot Locked</span>
+              <h3 style="margin:0.55rem 0 0.35rem;">Collection Pass Confirmed</h3>
+              <p id="req-pass-details" style="margin:0 0 1rem;font-size:0.88rem;color:var(--ink-muted);"></p>
+              <a href="dashboard.html" class="btn btn-primary btn-sm">Track in Portal →</a>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const photoEl = document.getElementById("detail-photo");
+      const tabFront = document.getElementById("tab-front");
+      const tabExpiry = document.getElementById("tab-expiry");
+
+      tabFront.addEventListener("click", () => {
+        photoEl.src = med.frontImg;
+        tabFront.classList.add("active");
+        tabExpiry.classList.remove("active");
+      });
+      tabExpiry.addEventListener("click", () => {
+        photoEl.src = med.expiryImg;
+        tabExpiry.classList.add("active");
+        tabFront.classList.remove("active");
+      });
+
+      document.getElementById("request-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const rName = document.getElementById("req-name").value.trim();
+        const rPhone = document.getElementById("req-phone").value.trim();
+        const rArea = document.getElementById("req-area").value.trim();
+        const rSlot = document.getElementById("req-slot").value;
+        const rMode = document.getElementById("req-mode").value;
+
+        if (!rName || !rPhone || !rArea) {
+          MedShareUI.toast("Please fill receiver name, phone, and area.", "error");
+          return;
+        }
+
+        const ngoMeta = MedShareData.resolveMedicineNgo(med);
+
+        const reqObj = MedShareData.addRequest({
+          id: "req_" + Date.now(),
+          medId: med.id,
+          medName: med.name,
+          donorName: med.donorName,
+          receiverId: user ? user.id : "",
+          receiverName: rName,
+          receiverPhone: rPhone,
+          receiverArea: rArea,
+          ngoId: ngoMeta.id,
+          ngoName: ngoMeta.name,
+          deliveryMode: rMode,
+          timeSlot: rSlot,
+          note: document.getElementById("req-note").value.trim(),
+          status: "scheduled",
+          onTime: null,
+          assignedEmployee: med.assignedEmployee || "Unassigned",
+          createdAt: new Date().toISOString()
+        });
+
+        document.getElementById("request-confirmation").style.display = "block";
+        document.getElementById("req-pass-details").innerHTML =
+          `Pass <strong>#${reqObj.id.slice(-5)}</strong> booked with <strong>${ngoMeta.name}</strong> for <strong>${rSlot}</strong> (${rMode === "ngo_delivery" ? "NGO Scheduled Delivery" : "Hub Self-Pickup"}).`;
+        MedShareUI.toast("Time-slot booked! NGO notified to avoid wasted trips.", "success");
+      });
+    });
+  </script>
+  <style>
+    @media (max-width: 960px) {
+      .detail-grid { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</body>
+</html>

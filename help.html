@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Help, Bug Report &amp; Direct Admin Escalation — MedShare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header" id="site-header"></header>
+
+  <main class="section-sm">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="mono-label">24×7 Support, Safety &amp; Admin Escalation</span>
+          <h1 class="section-title">Help Center &amp; Direct Report Desk.</h1>
+        </div>
+        <span class="badge badge-blue">Reviewed Directly by Divyank &amp; MedShare Team</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:2rem;align-items:start;" class="help-layout">
+        <!-- Submit Help / Bug / Fraud / NGO Complaint Form -->
+        <form id="help-ticket-form" class="panel">
+          <span class="mono-label" style="color:var(--blue-600);">File a Ticket or Escalate to Admin</span>
+          <h2 style="margin:0.35rem 0 0.45rem;font-size:1.35rem;">Report a Bug, Delivery Issue, Fraud or NGO Concern</h2>
+          <p style="margin:0 0 1.25rem;font-size:0.86rem;color:var(--ink-muted);">
+            Donors, Receivers, NGOs, or Visitors can report undelivered medicines, delivery delays, suspected fraud, unresponsive NGOs, or website bugs. Urgent escalations go straight to Admin Divyank.
+          </p>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="help-name">Your Name *</label>
+              <input type="text" id="help-name" class="input" placeholder="e.g., Priya Verma" required>
+            </div>
+            <div class="form-group">
+              <label for="help-role">Your Role *</label>
+              <select id="help-role" class="select">
+                <option value="donor">Donor</option>
+                <option value="receiver">Receiver</option>
+                <option value="ngo">NGO Partner</option>
+                <option value="visitor">Website Visitor</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="help-category">Issue Category *</label>
+              <select id="help-category" class="select">
+                <option value="medicine_not_delivered">Medicine / Item Not Delivered</option>
+                <option value="delivery_delay">Delivery Delay / Runner Problem</option>
+                <option value="ngo_unresponsive">NGO Not Working / Not Listening (Escalate Admin)</option>
+                <option value="fraud_concern">Suspected Fraud / Expired / Tampered Item</option>
+                <option value="bug_report">Website Bug / AI OCR Verification Error</option>
+                <option value="general_help">General Question / Feedback</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="help-ngo">Related NGO (If Applicable)</label>
+              <select id="help-ngo" class="select">
+                <option value="">Platform / General (Direct to Admin)</option>
+                <option value="ngo_pehchaan">Pehchaan (Ghaziabad)</option>
+                <option value="ngo_mantra">Mantra Foundations</option>
+                <option value="ngo_eyemantra">EyeMantra Foundation</option>
+                <option value="ngo_helpage">HelpAge India (Ghaziabad Chapter)</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label for="help-med">Medicine / Item Name or Order ID (Optional)</label>
+              <input type="text" id="help-med" class="input" placeholder="e.g., Dolo-650 or Pass #201">
+            </div>
+            <div class="form-group full">
+              <label for="help-subject">Subject *</label>
+              <input type="text" id="help-subject" class="input" placeholder="Brief summary of the problem or bug..." required>
+            </div>
+            <div class="form-group full">
+              <label for="help-message">Detailed Description *</label>
+              <textarea id="help-message" class="textarea" placeholder="Include time-slot, hub name, or steps to reproduce the bug/concern..." required></textarea>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;margin-top:1.15rem;">
+            Submit Report to Admin &amp; Support Desk →
+          </button>
+        </form>
+
+        <!-- Right Column: Quick Escalation Info + Live Ticket Tracker -->
+        <div style="display:flex;flex-direction:column;gap:1.25rem;">
+          <div class="panel" style="background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);color:#fff;border:none;">
+            <span class="mono-label" style="color:var(--lime-accent);">Direct Admin Oversight</span>
+            <h3 style="margin:0.4rem 0 0.45rem;">NGO Not Listening or Delivery Missed?</h3>
+            <p style="margin:0 0 0.85rem;font-size:0.86rem;color:#cbd5e1;">
+              Every report filed here is logged into <strong>Divyank &amp; MedShare Team's Admin Command Center</strong>. If an NGO ignores a pickup or delays delivery, Admin reviews their SLA score and intervenes directly.
+            </p>
+            <div style="font-size:0.82rem;color:#e2e8f0;display:grid;gap:0.35rem;">
+              <div>• <strong>Admin Desk:</strong> admin@medshare.in (KIET Pilot HQ)</div>
+              <div>• <strong>Urgent Campus Hub:</strong> KIET Main Gate MedBox (8 AM – 8 PM)</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <span class="mono-label">Recent Support &amp; Escalation Status</span>
+            <h3 style="margin:0.35rem 0 0.85rem;">Live Ticket Tracker</h3>
+            <div id="help-ticket-list" style="display:grid;gap:0.75rem;max-height:420px;overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/ai-engine.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const user = MedShareData.getCurrentUser();
+      if (user) {
+        document.getElementById("help-name").value = user.name;
+        document.getElementById("help-role").value = user.role;
+      }
+
+      function renderTickets() {
+        const listEl = document.getElementById("help-ticket-list");
+        const tickets = MedShareData.loadState().tickets || [];
+        listEl.innerHTML = tickets.map((t) => `
+          <div style="padding:0.85rem;border-radius:12px;background:var(--bg-page);border:1px solid var(--border);font-size:0.83rem;">
+            <div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:center;">
+              <strong>${t.subject.replace(/</g, "&lt;")}</strong>
+              <span class="badge ${t.status === "resolved" ? "badge-green" : t.status === "in_review" ? "badge-blue" : "badge-amber"}">${t.status}</span>
+            </div>
+            <div style="font-size:0.75rem;color:var(--ink-subtle);margin-top:0.2rem;">
+              ${t.fromName.replace(/</g, "&lt;")} (${t.fromRole}) • ${t.category} • ${t.createdAt}
+            </div>
+            <p style="margin:0.35rem 0 0;color:var(--ink-muted);">${t.message.replace(/</g, "&lt;")}</p>
+            ${t.reply ? `<div style="margin-top:0.45rem;padding:0.45rem 0.65rem;border-radius:8px;background:#ecfdf5;color:#065f46;"><strong>${(t.repliedBy || "Admin").replace(/</g, "&lt;")}:</strong> ${t.reply.replace(/</g, "&lt;")}</div>` : ""}
+          </div>
+        `).join("") || `<p style="color:var(--ink-muted);margin:0;">No tickets filed yet.</p>`;
+      }
+
+      document.getElementById("help-ticket-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const ngoId = document.getElementById("help-ngo").value;
+        const ngoObj = MedShareData.NGOS.find((n) => n.id === ngoId);
+        MedShareData.addTicket({
+          fromUserId: user ? user.id : "visitor",
+          fromName: document.getElementById("help-name").value.trim(),
+          fromRole: document.getElementById("help-role").value,
+          targetRole: "admin",
+          ngoId,
+          ngoName: ngoObj ? ngoObj.name : "Platform Admin",
+          medName: document.getElementById("help-med").value.trim(),
+          category: document.getElementById("help-category").value,
+          subject: document.getElementById("help-subject").value.trim(),
+          message: document.getElementById("help-message").value.trim()
+        });
+        document.getElementById("help-subject").value = "";
+        document.getElementById("help-message").value = "";
+        document.getElementById("help-med").value = "";
+        renderTickets();
+        MedShareUI.toast("Report submitted to Admin Divyank & Support Desk!", "success");
+      });
+
+      renderTickets();
+    });
+  </script>
+  <style>
+    @media (max-width: 920px) {
+      .help-layout { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</body>
+</html>

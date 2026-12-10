@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Donate Medicines, Devices &amp; NGO Essentials — MedShare</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header" id="site-header"></header>
+
+  <main class="section-sm">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="mono-label">Mandatory AI Gate + NGO Handover</span>
+          <h1 class="section-title">Donate Medicines or NGO Care Essentials.</h1>
+        </div>
+        <div style="display:flex;gap:0.5rem;flex-wrap:wrap;" id="demo-quick-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="demo-valid-btn">✦ Load Valid Strip Sample</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="demo-equip-btn">🩺 Load BP Meter Sample</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="demo-essentials-btn">🧣 Load Blankets &amp; Care Sample</button>
+          <button type="button" class="btn btn-danger btn-sm" id="demo-invalid-btn">⚠ Test Blurry / Expired Block</button>
+        </div>
+      </div>
+
+      <!-- MANDATORY LOGIN / CREATE ACCOUNT GATE -->
+      <section id="donate-auth-gate" style="display:none;max-width:620px;margin:1rem auto 2.5rem;">
+        <div class="panel">
+          <span class="badge badge-amber" style="margin-bottom:0.65rem;">🔒 Account Required Before Donating</span>
+          <h2 style="margin:0 0 0.4rem;font-size:1.5rem;">Create Your Donor Account to Continue</h2>
+          <p style="margin:0 0 1.25rem;font-size:0.9rem;color:var(--ink-muted);">
+            For medicine safety &amp; NGO tracking, donations cannot be submitted anonymously. Create an account or sign in below — you'll go straight to the Donate form.
+          </p>
+
+          <div class="tabs" style="margin-bottom:1.25rem;width:100%;">
+            <button type="button" class="tab-btn gate-tab-btn active" data-gate="register" style="flex:1;">Create Account</button>
+            <button type="button" class="tab-btn gate-tab-btn" data-gate="login" style="flex:1;">Sign In</button>
+          </div>
+
+          <!-- Inline Create Donor Account -->
+          <form id="gate-register-form">
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="gate-reg-name">Your Full Name *</label>
+                <input type="text" id="gate-reg-name" class="input" placeholder="e.g., Divyank Sharma" required>
+              </div>
+              <div class="form-group">
+                <label for="gate-reg-phone">Phone Number *</label>
+                <input type="tel" id="gate-reg-phone" class="input" placeholder="+91 98XXX XXXXX" required>
+              </div>
+              <div class="form-group">
+                <label for="gate-reg-email">Email Address *</label>
+                <input type="email" id="gate-reg-email" class="input" placeholder="you@kiet.edu" required>
+              </div>
+              <div class="form-group">
+                <label for="gate-reg-area">Hostel / Area *</label>
+                <input type="text" id="gate-reg-area" class="input" placeholder="e.g., KIET Hostel H-2" required>
+              </div>
+              <div class="form-group full">
+                <label for="gate-reg-pass">Create Password (min 4 chars) *</label>
+                <input type="password" id="gate-reg-pass" class="input" placeholder="••••••••" required>
+              </div>
+            </div>
+            <div id="gate-reg-err" style="display:none;margin-top:0.75rem;padding:0.6rem 0.85rem;border-radius:10px;background:var(--red-100);color:var(--red-600);font-size:0.84rem;font-weight:600;"></div>
+            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:1.1rem;">
+              Create Donor Account &amp; Open Donate Form →
+            </button>
+          </form>
+
+          <!-- Inline Sign In -->
+          <form id="gate-login-form" style="display:none;">
+            <div class="form-grid" style="grid-template-columns:1fr;">
+              <div class="form-group">
+                <label for="gate-login-email">Email Address *</label>
+                <input type="email" id="gate-login-email" class="input" placeholder="donor@kiet.edu" required>
+              </div>
+              <div class="form-group">
+                <label for="gate-login-pass">Password *</label>
+                <input type="password" id="gate-login-pass" class="input" placeholder="••••••••" required>
+              </div>
+            </div>
+            <div id="gate-login-err" style="display:none;margin-top:0.75rem;padding:0.6rem 0.85rem;border-radius:10px;background:var(--red-100);color:var(--red-600);font-size:0.84rem;font-weight:600;"></div>
+            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:1.1rem;">
+              Sign In &amp; Open Donate Form →
+            </button>
+          </form>
+
+          <div style="margin-top:1rem;padding-top:0.9rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;font-size:0.82rem;color:var(--ink-muted);">
+            <span>Want to use an evaluator Demo Account?</span>
+            <a href="login.html?next=donate.html" class="btn btn-secondary btn-sm">Open Login &amp; Demo Accounts →</a>
+          </div>
+        </div>
+      </section>
+
+      <div id="donate-workspace">
+      <!-- TWO-OPTION DONATION SELECTOR -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.75rem;" class="mode-selector-grid">
+        <button type="button" id="mode-btn-medicine" class="panel mode-option-card active" style="text-align:left;cursor:pointer;border:2px solid var(--ink);background:var(--bg-surface);transition:all 0.2s ease;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <span class="badge badge-blue">Option 01 • Pharmacy &amp; Strips</span>
+            <span class="mono-label" style="color:var(--green-600);">OCR Expiry Check</span>
+          </div>
+          <h2 style="margin:0.6rem 0 0.25rem;font-size:1.25rem;">💊 Medicines &amp; Prescriptions</h2>
+          <p style="margin:0;font-size:0.84rem;color:var(--ink-muted);">
+            Unopened tablets, capsules, syrups &amp; chronic meds. AI OCR reads the printed EXP directly from your photo (7–15d general, 45d critical).
+          </p>
+        </button>
+
+        <button type="button" id="mode-btn-essentials" class="panel mode-option-card" style="text-align:left;cursor:pointer;border:2px solid var(--border);background:var(--bg-surface);transition:all 0.2s ease;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+            <span class="badge badge-green">Option 02 • Non-Medicine NGO Aid</span>
+            <span class="mono-label" style="color:var(--blue-600);">Hygiene &amp; Gear Check</span>
+          </div>
+          <h2 style="margin:0.6rem 0 0.25rem;font-size:1.25rem;">🩺 Health Gear, Supplies &amp; Essentials</h2>
+          <p style="margin:0;font-size:0.84rem;color:var(--ink-muted);">
+            Donate BP meters, sugar checkers, blankets, warm clothes, sealed contraceptives, sanitary pads &amp; NGO shelter supplies.
+          </p>
+        </button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:2rem;align-items:start;" class="donate-layout">
+        <form id="donate-form" class="panel" novalidate>
+
+          <!-- ===============================================================
+               SECTION A: OPTION 1 — MEDICINES & PRESCRIPTIONS
+               =============================================================== -->
+          <div id="section-medicine">
+            <div style="margin-bottom:1.6rem;">
+              <span class="mono-label">01 / Medicine Information</span>
+              <h2 style="margin:0.35rem 0 1rem;font-size:1.3rem;">What medicine are you donating?</h2>
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="med-name">Medicine Name *</label>
+                  <input type="text" id="med-name" class="input" placeholder="e.g., Dolo-650 or Saridon">
+                </div>
+                <div class="form-group">
+                  <label for="med-salt">Active Salt / Composition *</label>
+                  <input type="text" id="med-salt" class="input" placeholder="e.g., Paracetamol 650mg">
+                </div>
+                <div class="form-group">
+                  <label for="med-category">Medicine Category &amp; Safety Tier *</label>
+                  <select id="med-category" class="select">
+                    <option value="Fever & Pain Relief">Fever &amp; Pain Relief (Min 7-Day Buffer)</option>
+                    <option value="Digestive & Acidity">Digestive &amp; Acidity (Min 7-Day Buffer)</option>
+                    <option value="First Aid & OTC">First Aid &amp; OTC (Min 7-Day Buffer)</option>
+                    <option value="Vitamins & Immunity">Vitamins &amp; Immunity (Min 15-Day Buffer)</option>
+                    <option value="Antibiotics & Prescription">Antibiotics &amp; Prescription (Min 15-Day Buffer)</option>
+                    <option value="Diabetes & Chronic">Diabetes &amp; Chronic (Min 45-Day High Buffer)</option>
+                    <option value="Cardiac & Critical Care">Cardiac &amp; Critical Care (Min 45-Day High Buffer)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="med-qty">Quantity / Unit *</label>
+                  <input type="text" id="med-qty" class="input" placeholder="e.g., 2 Sealed Strips (30 tabs)">
+                </div>
+                <div class="form-group">
+                  <label for="med-expiry">Expiry Date (Auto-Detected by AI from Photo)</label>
+                  <input type="date" id="med-expiry" class="input" readonly style="background:var(--bg-soft-blue);cursor:not-allowed;">
+                  <span style="font-size:0.74rem;color:var(--ink-subtle);">No need to type — AI OCR reads the EXP date directly from your back strip photo.</span>
+                </div>
+                <div class="form-group">
+                  <label for="med-brand">Manufacturer / Brand</label>
+                  <input type="text" id="med-brand" class="input" placeholder="e.g., Micro Labs / Piramal Pharma">
+                </div>
+                <div class="form-group full">
+                  <label for="med-notes">Condition &amp; Storage Notes</label>
+                  <textarea id="med-notes" class="textarea" placeholder="Confirm storage conditions (cool &amp; dry), reason unused (prescription changed), etc."></textarea>
+                </div>
+              </div>
+
+              <div style="margin-top:1rem;padding:0.95rem 1.1rem;border-radius:var(--radius-md);background:var(--bg-soft-blue);border:1px solid #bfdbfe;display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+                <label style="display:inline-flex;align-items:center;gap:0.55rem;font-size:0.86rem;font-weight:700;cursor:pointer;">
+                  <input type="checkbox" id="is-critical-disease" style="width:17px;height:17px;">
+                  <span>Critical / Chronic Disease or High-Value Medicine (Enforces 45-Day Buffer)</span>
+                </label>
+                <span id="buffer-policy-pill" class="badge badge-blue">Required Buffer: &ge; 7 Days</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ===============================================================
+               SECTION B: OPTION 2 — CARE SUPPLIES, DEVICES & NGO ESSENTIALS
+               =============================================================== -->
+          <div id="section-essentials" style="display:none;">
+            <div style="margin-bottom:1.6rem;">
+              <span class="mono-label" style="color:#059669;">01 / Care Supplies, Devices &amp; NGO Essentials</span>
+              <h2 style="margin:0.35rem 0 1rem;font-size:1.3rem;">What non-medicine item are you donating?</h2>
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="ess-category">Essentials Category *</label>
+                  <select id="ess-category" class="select">
+                    <option value="Medical Devices & Monitors">Medical Devices (BP Meter, Sugar Checker, Nebulizer, Oximeter)</option>
+                    <option value="Blankets & Warm Clothing">Blankets &amp; Warm Clothing (Winter Relief / Shelter)</option>
+                    <option value="Contraceptives & Hygiene Kits">Contraceptives &amp; Hygiene Kits (Sealed Packs / Pads)</option>
+                    <option value="Other NGO Care Essentials">Other NGO Essentials (Wheelchair, Crutches, Adult Diapers, ORS)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="ess-name">Item Name *</label>
+                  <input type="text" id="ess-name" class="input" placeholder="e.g., Omron BP Monitor, 3 Winter Blankets, Glucometer">
+                </div>
+                <div class="form-group">
+                  <label for="ess-specs">Specifications / Model / Size *</label>
+                  <input type="text" id="ess-specs" class="input" placeholder="e.g., Digital Arm Cuff / Double Woollen / Sealed Pack">
+                </div>
+                <div class="form-group">
+                  <label for="ess-qty">Quantity / Units *</label>
+                  <input type="text" id="ess-qty" class="input" placeholder="e.g., 1 Complete Kit / 3 Blankets / 2 Sealed Packs">
+                </div>
+                <div class="form-group">
+                  <label for="ess-condition">Condition *</label>
+                  <select id="ess-condition" class="select">
+                    <option value="Brand New / Factory Sealed">Brand New / Factory Sealed</option>
+                    <option value="Gently Used & Clean / Sanitized">Gently Used &amp; Clean / Sanitized</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="ess-brand">Brand / Source (Optional)</label>
+                  <input type="text" id="ess-brand" class="input" placeholder="e.g., Omron, Accu-Chek, Raymond, Pehchaan Drive">
+                </div>
+                <div class="form-group full" id="ess-expiry-wrap" style="display:none;">
+                  <label for="ess-expiry">Printed Expiry Date (For Contraceptives / Strips / Consumables)</label>
+                  <input type="date" id="ess-expiry" class="input">
+                </div>
+                <div class="form-group full">
+                  <label for="ess-notes">Cleanliness, Calibration &amp; NGO Notes</label>
+                  <textarea id="ess-notes" class="textarea" placeholder="e.g., Freshly washed blankets, working BP monitor with cuff, sealed unopened packs..."></textarea>
+                </div>
+              </div>
+
+              <div style="margin-top:0.75rem;">
+                <label style="display:inline-flex;align-items:center;gap:0.5rem;font-size:0.84rem;font-weight:600;cursor:pointer;">
+                  <input type="checkbox" id="ess-has-expiry" style="width:16px;height:16px;">
+                  <span>This essential item has a printed expiry date (contraceptives, test strips, nutrition packs)</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- High-Value Device Pricing Option -->
+            <div style="margin-bottom:1.6rem;padding:1.25rem;border-radius:var(--radius-lg);background:var(--bg-soft-blue);border:1px solid #bfdbfe;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;">
+                <div>
+                  <span class="mono-label" style="color:var(--blue-600);">02 / High-Value Medical Device Pricing</span>
+                  <h3 style="margin:0.25rem 0 0;font-size:1.05rem;">Is this a high-cost medical device (BP Meter, Sugar Checker, Nebulizer)?</h3>
+                </div>
+                <label style="display:inline-flex;align-items:center;gap:0.5rem;font-weight:700;cursor:pointer;">
+                  <input type="checkbox" id="is-high-value" style="width:18px;height:18px;">
+                  <span>High-Value Device</span>
+                </label>
+              </div>
+              <p style="margin:0.5rem 0 0.85rem;font-size:0.84rem;color:var(--ink-muted);">
+                Blankets, clothes &amp; hygiene packs are always <strong>Free</strong>. For costly diagnostic devices, you may donate Free or set a nominal recovery fee (waived for BPL families).
+              </p>
+              <div id="pricing-options" style="display:none;" class="form-grid">
+                <div class="form-group">
+                  <label for="pricing-mode">Pricing Choice</label>
+                  <select id="pricing-mode" class="select">
+                    <option value="free">100% Free Donation</option>
+                    <option value="subsidized">Fair Cost Recovery (Nominal Charge)</option>
+                  </select>
+                </div>
+                <div class="form-group" id="price-amount-wrap" style="display:none;">
+                  <label for="price-amount">Recovery Amount (₹ INR)</label>
+                  <input type="number" id="price-amount" class="input" min="50" max="15000" value="350" placeholder="e.g., 350">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ===============================================================
+               GROUP 3: MANDATORY DUAL-PHOTO AI PROOF
+               =============================================================== -->
+          <div style="margin-bottom:1.8rem;">
+            <span class="mono-label" id="photo-step-label">02 / Mandatory AI Photo &amp; OCR Proof</span>
+            <h2 style="margin:0.35rem 0 0.4rem;font-size:1.3rem;" id="photo-step-heading">Upload Clear Label &amp; Expiry Photos</h2>
+            <p style="margin:0 0 1rem;font-size:0.86rem;color:var(--ink-muted);" id="photo-step-desc">
+              AI OCR inspects sharpness, blocks non-medicine documents (like certificates), reads the printed EXP date directly from the photo, and enforces the 7–15d (general) or 45d (critical) buffer.
+            </p>
+
+            <div class="form-grid">
+              <div class="upload-box">
+                <strong style="font-size:0.88rem;" id="front-upload-title">1. Front Medicine Label *</strong>
+                <p style="margin:0.25rem 0 0.6rem;font-size:0.76rem;color:var(--ink-subtle);" id="front-upload-sub">Must clearly show brand &amp; medicine name</p>
+                <input type="file" id="front-file" accept="image/*" class="input" style="padding:0.45rem;font-size:0.8rem;">
+                <img id="front-preview" class="upload-preview" style="display:none;" alt="Front preview">
+              </div>
+              <div class="upload-box">
+                <strong style="font-size:0.88rem;" id="expiry-upload-title">2. Back Expiry Date &amp; Batch *</strong>
+                <p style="margin:0.25rem 0 0.6rem;font-size:0.76rem;color:var(--ink-subtle);" id="expiry-upload-sub">Must clearly show printed EXP month/year &amp; intact seal</p>
+                <input type="file" id="expiry-file" accept="image/*" class="input" style="padding:0.45rem;font-size:0.8rem;">
+                <img id="expiry-preview" class="upload-preview" style="display:none;" alt="Proof preview">
+              </div>
+            </div>
+
+            <label style="display:flex;align-items:center;gap:0.6rem;margin-top:1rem;font-size:0.88rem;font-weight:600;cursor:pointer;">
+              <input type="checkbox" id="seal-confirmed" style="width:18px;height:18px;">
+              <span id="seal-confirm-text">I confirm blister/strip seals are unopened &amp; intact.</span>
+            </label>
+
+            <div style="margin-top:1rem;display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;">
+              <button type="button" id="run-ai-btn" class="btn btn-medical">✦ Run AI Pre-Verification</button>
+              <span id="ai-gate-badge" class="badge badge-amber">Pending AI Scan — Upload Blocked Until Verified</span>
+            </div>
+          </div>
+
+          <!-- GROUP 4: DONOR & NGO HANDOVER LOGISTICS -->
+          <div style="margin-bottom:1.5rem;">
+            <span class="mono-label">03 / Donor Details &amp; NGO Handover</span>
+            <h2 style="margin:0.35rem 0 1rem;font-size:1.3rem;">Drop-off or NGO Employee Pickup?</h2>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="donor-name">Your Account Name *</label>
+                <input type="text" id="donor-name" class="input" readonly style="background:var(--bg-page);cursor:not-allowed;" required>
+              </div>
+              <div class="form-group">
+                <label for="donor-type">Donor Source *</label>
+                <select id="donor-type" class="select">
+                  <option value="KIET Hostel">KIET Hostel</option>
+                  <option value="Faculty Residence">KIET Faculty Residence</option>
+                  <option value="Nearby PG">Nearby PG (Meerut Rd)</option>
+                  <option value="Household Donor">Ghaziabad Household</option>
+                  <option value="Partner Pharmacy">Partner Pharmacy</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="donor-phone">Contact Phone *</label>
+                <input type="tel" id="donor-phone" class="input" placeholder="+91 98XXX XXXXX" required>
+              </div>
+              <div class="form-group">
+                <label for="donor-hub">Nearest KIET / Ghaziabad Hub *</label>
+                <select id="donor-hub" class="select"></select>
+              </div>
+              <div class="form-group">
+                <label for="donor-ngo">Preferred Partner NGO *</label>
+                <select id="donor-ngo" class="select"></select>
+              </div>
+              <div class="form-group">
+                <label for="handover-mode">Handover Preference *</label>
+                <select id="handover-mode" class="select">
+                  <option value="donor_dropoff">I will drop off at KIET / NGO Hub</option>
+                  <option value="ngo_pickup">Need NGO Employee Pickup from my address</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="pickup-window">Preferred Drop-off / Pickup Window *</label>
+                <select id="pickup-window" class="select">
+                  <option value="Today 5:00 PM – 7:00 PM">Today 5:00 PM – 7:00 PM</option>
+                  <option value="Tomorrow 10:00 AM – 12:30 PM">Tomorrow 10:00 AM – 12:30 PM</option>
+                  <option value="Tomorrow 4:00 PM – 6:30 PM">Tomorrow 4:00 PM – 6:30 PM</option>
+                  <option value="Weekend 11:00 AM – 2:00 PM">Weekend 11:00 AM – 2:00 PM</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="submit-donation-btn" class="btn btn-primary" style="width:100%;" disabled>
+            🔒 Complete AI Verification Above to Submit to NGO
+          </button>
+        </form>
+
+        <!-- Right Sticky AI Live Report Panel -->
+        <aside style="position:sticky;top:96px;display:flex;flex-direction:column;gap:1.25rem;">
+          <div class="ai-scanner-overlay" id="ai-scanner-box">
+            <div class="scan-laser"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="mono-label" style="color:var(--lime-accent);">MedShare AI Inspector</span>
+              <span id="ai-score-pill" class="badge" style="background:rgba(255,255,255,0.12);color:#fff;">Awaiting Scan</span>
+            </div>
+            <h3 style="margin:0.65rem 0 0.35rem;font-size:1.15rem;">Automated Safety &amp; OCR Report</h3>
+            <p id="ai-summary-text" style="margin:0;font-size:0.84rem;color:#cbd5e1;">
+              Upload both photos and click <strong>Run AI Pre-Verification</strong>. AI runs real OCR to verify labels, reject documents/certificates, and enforce photo expiry buffers.
+            </p>
+            <div id="ai-ocr-detected-box" style="display:none;margin-top:0.8rem;padding:0.65rem 0.8rem;border-radius:10px;background:rgba(255,255,255,0.08);font-size:0.78rem;color:#e2e8f0;"></div>
+            <ul class="ai-check-list" id="ai-check-list">
+              <li class="ai-check-item"><span>Dual Photo Proof</span><span>Pending</span></li>
+              <li class="ai-check-item"><span>Sharpness &amp; Document Filter</span><span>Pending</span></li>
+              <li class="ai-check-item"><span>OCR Label &amp; Safety Check</span><span>Pending</span></li>
+              <li class="ai-check-item"><span>Photo Expiry Buffer (7–15d / 45d)</span><span>Pending</span></li>
+            </ul>
+          </div>
+
+          <div id="submit-success-card" class="panel" style="display:none;border-color:var(--green-500);background:var(--bg-soft-green);">
+            <span class="badge badge-green">✓ Sent to NGO Approval Queue</span>
+            <h3 style="margin:0.6rem 0 0.4rem;">AI Report Attached &amp; Queued!</h3>
+            <p id="submit-success-text" style="margin:0 0 1rem;font-size:0.88rem;color:var(--ink-muted);">
+              Your donation passed AI verification and is now in the <strong>NGO approval queue</strong> to verify drop-off or assign a pickup runner.
+            </p>
+            <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+              <a href="dashboard.html" id="goto-ngo-approve" class="btn btn-primary btn-sm">Open NGO Portal to Approve →</a>
+              <a href="browse.html" class="btn btn-secondary btn-sm">Browse Live Inventory</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+      </div><!-- /#donate-workspace -->
+    </div>
+  </main>
+
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <script async src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/ai-engine.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const hubSelect = document.getElementById("donor-hub");
+      hubSelect.innerHTML = MedShareData.HUBS.map(
+        (h) => `<option value="${h.id}">${h.name} (${h.area})</option>`
+      ).join("");
+
+      const ngoSelect = document.getElementById("donor-ngo");
+      ngoSelect.innerHTML = `<option value="">Any Partner NGO (Fastest Pickup)</option>` +
+        MedShareData.NGOS.map((n) => `<option value="${n.id}">${n.name}</option>`).join("");
+
+      const authGate = document.getElementById("donate-auth-gate");
+      const donateWorkspace = document.getElementById("donate-workspace");
+      const demoQuickActions = document.getElementById("demo-quick-actions");
+
+      function syncAuthGate() {
+        const u = MedShareData.getCurrentUser();
+        if (!u) {
+          authGate.style.display = "block";
+          donateWorkspace.style.display = "none";
+          demoQuickActions.style.display = "none";
+          return false;
+        }
+        authGate.style.display = "none";
+        donateWorkspace.style.display = "block";
+        demoQuickActions.style.display = "flex";
+        document.getElementById("donor-name").value = u.name;
+        document.getElementById("donor-phone").value = u.phone || "+91 98114 22109";
+        return true;
+      }
+
+      document.querySelectorAll(".gate-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const isReg = btn.dataset.gate === "register";
+          document.querySelectorAll(".gate-tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.getElementById("gate-register-form").style.display = isReg ? "block" : "none";
+          document.getElementById("gate-login-form").style.display = isReg ? "none" : "block";
+        });
+      });
+
+      document.getElementById("gate-register-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("gate-reg-err");
+        errEl.style.display = "none";
+        const res = MedShareData.registerUser({
+          name: document.getElementById("gate-reg-name").value,
+          phone: document.getElementById("gate-reg-phone").value,
+          email: document.getElementById("gate-reg-email").value,
+          area: document.getElementById("gate-reg-area").value,
+          pass: document.getElementById("gate-reg-pass").value,
+          role: "donor"
+        });
+        if (!res.ok) {
+          errEl.style.display = "block";
+          errEl.textContent = res.error;
+          return;
+        }
+        MedShareUI.mountHeader();
+        syncAuthGate();
+        MedShareUI.toast(`Welcome ${res.user.name}! Your account is ready to donate.`, "success");
+      });
+
+      document.getElementById("gate-login-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("gate-login-err");
+        errEl.style.display = "none";
+        const res = MedShareData.loginWithCredentials(
+          document.getElementById("gate-login-email").value,
+          document.getElementById("gate-login-pass").value,
+          null
+        );
+        if (!res.ok) {
+          errEl.style.display = "block";
+          errEl.textContent = res.error;
+          return;
+        }
+        MedShareUI.mountHeader();
+        syncAuthGate();
+        MedShareUI.toast(`Signed in as ${res.user.name}!`, "success");
+      });
+
+      syncAuthGate();
+
+      let activeMode = window.location.hash === "#essentials" ? "essentials" : "medicine";
+      let frontDataUrl = "";
+      let expiryDataUrl = "";
+      let frontFileName = "";
+      let expiryFileName = "";
+      let lastVerifiedReport = null;
+
+      const modeMedBtn = document.getElementById("mode-btn-medicine");
+      const modeEssBtn = document.getElementById("mode-btn-essentials");
+      const secMed = document.getElementById("section-medicine");
+      const secEss = document.getElementById("section-essentials");
+
+      const medCatSel = document.getElementById("med-category");
+      const criticalChk = document.getElementById("is-critical-disease");
+      const bufferPill = document.getElementById("buffer-policy-pill");
+
+      const essCatSel = document.getElementById("ess-category");
+      const essHasExpChk = document.getElementById("ess-has-expiry");
+      const essExpWrap = document.getElementById("ess-expiry-wrap");
+
+      const highValueChk = document.getElementById("is-high-value");
+      const pricingOpts = document.getElementById("pricing-options");
+      const pricingMode = document.getElementById("pricing-mode");
+      const priceAmountWrap = document.getElementById("price-amount-wrap");
+      const submitBtn = document.getElementById("submit-donation-btn");
+      const gateBadge = document.getElementById("ai-gate-badge");
+
+      function updateBufferBadge() {
+        const policy = MedShareAI.getRequiredBufferDays({
+          category: medCatSel.value,
+          isCriticalDisease: criticalChk.checked,
+          donationType: "medicine",
+          hasExpiry: true
+        });
+        bufferPill.textContent = `Required Buffer: ≥ ${policy.days} Days`;
+        bufferPill.className = policy.days >= 45 ? "badge badge-amber" : "badge badge-blue";
+      }
+
+      medCatSel.addEventListener("change", () => {
+        const cat = medCatSel.value.toLowerCase();
+        criticalChk.checked = cat.includes("chronic") || cat.includes("cardiac");
+        updateBufferBadge();
+        invalidateAI();
+      });
+      criticalChk.addEventListener("change", () => {
+        updateBufferBadge();
+        invalidateAI();
+      });
+
+      essCatSel.addEventListener("change", () => {
+        const cat = essCatSel.value.toLowerCase();
+        const isContraceptive = cat.includes("contraceptive");
+        essHasExpChk.checked = isContraceptive;
+        essExpWrap.style.display = essHasExpChk.checked ? "flex" : "none";
+        invalidateAI();
+      });
+      essHasExpChk.addEventListener("change", () => {
+        essExpWrap.style.display = essHasExpChk.checked ? "flex" : "none";
+        invalidateAI();
+      });
+
+      function switchDonationMode(mode) {
+        activeMode = mode;
+        const isMed = mode === "medicine";
+        secMed.style.display = isMed ? "block" : "none";
+        secEss.style.display = isMed ? "none" : "block";
+
+        modeMedBtn.style.borderColor = isMed ? "var(--ink)" : "var(--border)";
+        modeEssBtn.style.borderColor = isMed ? "var(--border)" : "var(--ink)";
+
+        document.getElementById("photo-step-label").textContent = isMed
+          ? "02 / Mandatory AI Photo & OCR Proof"
+          : "03 / Mandatory Item & Condition Photo Proof";
+        document.getElementById("photo-step-heading").textContent = isMed
+          ? "Upload Clear Label & Expiry Photos"
+          : "Upload Item Overview & Condition / Seal Photos";
+        document.getElementById("photo-step-desc").textContent = isMed
+          ? "AI OCR inspects sharpness, blocks non-medicine documents (like certificates), reads the printed EXP date directly from the photo, and enforces the 7–15d (general) or 45d (critical) buffer."
+          : "AI verifies image quality, blocks invalid documents, checks hygiene/seal requirements, and validates expiry if donating sealed contraceptives or test strips.";
+
+        document.getElementById("front-upload-title").textContent = isMed
+          ? "1. Front Medicine Label *"
+          : "1. Front Item / Device Photo *";
+        document.getElementById("front-upload-sub").textContent = isMed
+          ? "Must clearly show brand & medicine name"
+          : "Show full device, blankets, clothes, or sealed pack";
+        document.getElementById("expiry-upload-title").textContent = isMed
+          ? "2. Back Expiry Date & Batch *"
+          : "2. Condition / Seal / Expiry Close-up *";
+        document.getElementById("expiry-upload-sub").textContent = isMed
+          ? "Must clearly show printed EXP month/year & intact seal"
+          : "Show clean packaging, working display, or printed EXP on sealed packs";
+        document.getElementById("seal-confirm-text").textContent = isMed
+          ? "I confirm blister/strip seals are unopened & intact."
+          : "I confirm item is clean, washed/sanitized, working, or factory-sealed for NGO use.";
+
+        invalidateAI();
+      }
+
+      modeMedBtn.addEventListener("click", () => switchDonationMode("medicine"));
+      modeEssBtn.addEventListener("click", () => switchDonationMode("essentials"));
+
+      highValueChk.addEventListener("change", () => {
+        pricingOpts.style.display = highValueChk.checked ? "grid" : "none";
+        if (!highValueChk.checked) pricingMode.value = "free";
+        invalidateAI();
+      });
+
+      pricingMode.addEventListener("change", () => {
+        priceAmountWrap.style.display = pricingMode.value === "subsidized" ? "flex" : "none";
+      });
+
+      function invalidateAI() {
+        lastVerifiedReport = null;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "🔒 Complete AI Verification Above to Submit to NGO";
+        gateBadge.className = "badge badge-amber";
+        gateBadge.textContent = "Pending AI Scan — Upload Blocked Until Verified";
+        document.getElementById("ai-ocr-detected-box").style.display = "none";
+      }
+
+      [
+        "med-name", "med-salt", "med-expiry",
+        "ess-name", "ess-specs", "ess-condition", "ess-expiry",
+        "seal-confirmed"
+      ].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener("input", invalidateAI);
+      });
+
+      function readUpload(inputEl, previewEl, isFront) {
+        inputEl.addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            if (isFront) {
+              frontDataUrl = ev.target.result;
+              frontFileName = file.name;
+            } else {
+              expiryDataUrl = ev.target.result;
+              expiryFileName = file.name;
+            }
+            previewEl.src = ev.target.result;
+            previewEl.style.display = "block";
+            if (!isFront) document.getElementById("med-expiry").value = "";
+            invalidateAI();
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      readUpload(document.getElementById("front-file"), document.getElementById("front-preview"), true);
+      readUpload(document.getElementById("expiry-file"), document.getElementById("expiry-preview"), false);
+
+      // Quick Demo Loaders
+      document.getElementById("demo-valid-btn").addEventListener("click", () => {
+        switchDonationMode("medicine");
+        document.getElementById("med-name").value = "Dolo-650 (Paracetamol 650mg)";
+        document.getElementById("med-salt").value = "Paracetamol IP 650mg";
+        medCatSel.value = "Fever & Pain Relief";
+        criticalChk.checked = false;
+        updateBufferBadge();
+        document.getElementById("med-qty").value = "1 Sealed Strip (15 Tablets)";
+        document.getElementById("med-expiry").value = "";
+        document.getElementById("med-brand").value = "Micro Labs Ltd";
+        document.getElementById("med-notes").value = "Unopened blister strip; stored below 25°C.";
+        document.getElementById("seal-confirmed").checked = true;
+
+        frontDataUrl = "images/sample-med-front.svg";
+        expiryDataUrl = "images/sample-med-expiry.svg";
+        frontFileName = "dolo-front.svg";
+        expiryFileName = "dolo-expiry.svg";
+        document.getElementById("front-preview").src = frontDataUrl;
+        document.getElementById("front-preview").style.display = "block";
+        document.getElementById("expiry-preview").src = expiryDataUrl;
+        document.getElementById("expiry-preview").style.display = "block";
+        invalidateAI();
+        MedShareUI.toast("Loaded valid Dolo-650 sample. Click 'Run AI Pre-Verification'.", "info");
+      });
+
+      document.getElementById("demo-equip-btn").addEventListener("click", () => {
+        switchDonationMode("essentials");
+        essCatSel.value = "Medical Devices & Monitors";
+        essHasExpChk.checked = false;
+        essExpWrap.style.display = "none";
+        document.getElementById("ess-name").value = "Omron Digital Blood Pressure Monitor";
+        document.getElementById("ess-specs").value = "Automated Arm Cuff + Pulse 72 BPM Calibrated";
+        document.getElementById("ess-qty").value = "1 Complete Machine + Pouch";
+        document.getElementById("ess-condition").value = "Gently Used & Clean / Sanitized";
+        document.getElementById("ess-brand").value = "Omron Healthcare";
+        document.getElementById("ess-notes").value = "High-value BP meter; sanitized and calibrated. Requesting ₹350 nominal recovery (free for BPL).";
+        document.getElementById("seal-confirmed").checked = true;
+        highValueChk.checked = true;
+        pricingOpts.style.display = "grid";
+        pricingMode.value = "subsidized";
+        priceAmountWrap.style.display = "flex";
+        document.getElementById("price-amount").value = 350;
+
+        frontDataUrl = "images/sample-equipment.svg";
+        expiryDataUrl = "images/sample-essentials.svg";
+        frontFileName = "bp-meter-front.svg";
+        expiryFileName = "bp-meter-condition.svg";
+        document.getElementById("front-preview").src = frontDataUrl;
+        document.getElementById("front-preview").style.display = "block";
+        document.getElementById("expiry-preview").src = expiryDataUrl;
+        document.getElementById("expiry-preview").style.display = "block";
+        invalidateAI();
+        MedShareUI.toast("Loaded BP Monitor sample in Care Supplies & Gear!", "info");
+      });
+
+      document.getElementById("demo-essentials-btn").addEventListener("click", () => {
+        switchDonationMode("essentials");
+        essCatSel.value = "Blankets & Warm Clothing";
+        essHasExpChk.checked = false;
+        essExpWrap.style.display = "none";
+        document.getElementById("ess-name").value = "Clean Woollen Blankets & Winter Wear Pack";
+        document.getElementById("ess-specs").value = "3 Double Blankets + 2 Warm Sweaters (Washed & Bagged)";
+        document.getElementById("ess-qty").value = "5 Items Packed";
+        document.getElementById("ess-condition").value = "Gently Used & Clean / Sanitized";
+        document.getElementById("ess-brand").value = "KIET Winter Relief Drive";
+        document.getElementById("ess-notes").value = "Freshly laundered and packed in sealed polybag for Pehchaan & HelpAge shelter homes.";
+        document.getElementById("seal-confirmed").checked = true;
+        highValueChk.checked = false;
+        pricingOpts.style.display = "none";
+
+        frontDataUrl = "images/sample-essentials.svg";
+        expiryDataUrl = "images/sample-equipment.svg";
+        frontFileName = "blankets-pack.svg";
+        expiryFileName = "blankets-seal.svg";
+        document.getElementById("front-preview").src = frontDataUrl;
+        document.getElementById("front-preview").style.display = "block";
+        document.getElementById("expiry-preview").src = expiryDataUrl;
+        document.getElementById("expiry-preview").style.display = "block";
+        invalidateAI();
+        MedShareUI.toast("Loaded Blankets & Care Essentials sample!", "info");
+      });
+
+      document.getElementById("demo-invalid-btn").addEventListener("click", () => {
+        switchDonationMode("medicine");
+        document.getElementById("med-name").value = "Old Unknown Strip";
+        document.getElementById("med-salt").value = "Unverified";
+        document.getElementById("med-qty").value = "1 Half Strip";
+        document.getElementById("med-expiry").value = "2025-10-01";
+        document.getElementById("seal-confirmed").checked = false;
+        frontDataUrl = "images/sample-med-invalid.svg";
+        expiryDataUrl = "images/sample-med-invalid.svg";
+        frontFileName = "blurry-front.svg";
+        expiryFileName = "expired-back.svg";
+        document.getElementById("front-preview").src = frontDataUrl;
+        document.getElementById("front-preview").style.display = "block";
+        document.getElementById("expiry-preview").src = expiryDataUrl;
+        document.getElementById("expiry-preview").style.display = "block";
+        invalidateAI();
+        document.getElementById("run-ai-btn").click();
+      });
+
+      document.getElementById("run-ai-btn").addEventListener("click", async () => {
+        const scannerBox = document.getElementById("ai-scanner-box");
+        const checkList = document.getElementById("ai-check-list");
+        const scorePill = document.getElementById("ai-score-pill");
+        const summaryEl = document.getElementById("ai-summary-text");
+        const ocrBox = document.getElementById("ai-ocr-detected-box");
+
+        scannerBox.classList.add("scanning");
+        scorePill.textContent = "OCR Scanning...";
+        scorePill.style.background = "rgba(255,255,255,0.12)";
+        summaryEl.textContent = "Running AI vision, OCR text extraction, document rejection & expiry buffer verification...";
+
+        const updateProgress = (msg) => {
+          summaryEl.textContent = msg;
+        };
+
+        let report;
+        if (activeMode === "medicine") {
+          report = await MedShareAI.verifyDonationWithAI({
+            name: document.getElementById("med-name").value,
+            salt: document.getElementById("med-salt").value,
+            brand: document.getElementById("med-brand").value,
+            category: medCatSel.value,
+            expiry: "",
+            sealConfirmed: document.getElementById("seal-confirmed").checked,
+            isHighValue: false,
+            isCriticalDisease: criticalChk.checked,
+            frontImg: frontDataUrl,
+            expiryImg: expiryDataUrl,
+            frontFileName,
+            expiryFileName,
+            onProgress: updateProgress
+          });
+
+          if (report.detectedExpiry && report.detectedExpiry !== "Unreadable" && report.detectedExpiry !== "N/A") {
+            ocrBox.style.display = "block";
+            ocrBox.innerHTML = `<strong>OCR Photo EXP Detected:</strong> <code>${report.detectedExpiry}</code> • <strong>Tier:</strong> ${report.bufferTier}`;
+            document.getElementById("med-expiry").value = report.detectedExpiry;
+          } else {
+            ocrBox.style.display = "none";
+            document.getElementById("med-expiry").value = "";
+          }
+        } else {
+          report = await MedShareAI.verifyEssentialsWithAI({
+            name: document.getElementById("ess-name").value,
+            specs: document.getElementById("ess-specs").value,
+            category: essCatSel.value,
+            condition: document.getElementById("ess-condition").value,
+            expiry: document.getElementById("ess-expiry").value,
+            hasExpiry: essHasExpChk.checked,
+            hygieneConfirmed: document.getElementById("seal-confirmed").checked,
+            isHighValue: highValueChk.checked,
+            frontImg: frontDataUrl,
+            proofImg: expiryDataUrl,
+            onProgress: updateProgress
+          });
+          ocrBox.style.display = "none";
+        }
+
+        scannerBox.classList.remove("scanning");
+        summaryEl.textContent = report.summary;
+        checkList.innerHTML = report.checks
+          .map(
+            (c) => `
+            <li class="ai-check-item ${c.ok ? "pass" : "fail"}">
+              <div>
+                <strong style="display:block;">${c.label}</strong>
+                <span style="font-size:0.76rem;color:#cbd5e1;">${c.detail}</span>
+              </div>
+              <span style="font-weight:800;color:${c.ok ? "#4ade80" : "#f87171"};">${c.ok ? "PASS" : "BLOCK"}</span>
+            </li>
+          `
+          )
+          .join("");
+
+        if (report.passed) {
+          lastVerifiedReport = report;
+          scorePill.textContent = `PASS • ${report.confidence}%`;
+          scorePill.style.background = "#10b981";
+          scorePill.style.color = "#fff";
+          gateBadge.className = "badge badge-green";
+          gateBadge.textContent = `✓ AI Verified (${report.confidence}%) — Unlocked`;
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Submit AI-Verified Donation to NGO Queue →";
+          MedShareUI.toast("AI Pre-Verification passed! Ready to submit to NGO.", "success");
+        } else {
+          lastVerifiedReport = null;
+          scorePill.textContent = `BLOCKED • ${report.confidence}%`;
+          scorePill.style.background = "#ef4444";
+          scorePill.style.color = "#fff";
+          gateBadge.className = "badge badge-red";
+          gateBadge.textContent = "✕ AI Blocked Upload — Fix Issues Below";
+          submitBtn.disabled = true;
+          submitBtn.textContent = "🔒 Blocked by AI Verification";
+          const itemName = activeMode === "medicine"
+            ? document.getElementById("med-name").value
+            : document.getElementById("ess-name").value;
+          MedShareData.logFailedAI(itemName, report.summary, report.confidence);
+          MedShareUI.toast("AI blocked upload — check the flagged reasons in the report.", "error");
+        }
+      });
+
+      document.getElementById("donate-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const activeUser = MedShareData.getCurrentUser();
+        if (!activeUser) {
+          MedShareUI.toast("Please create an account or sign in before donating.", "error");
+          syncAuthGate();
+          return;
+        }
+        if (!lastVerifiedReport) {
+          MedShareUI.toast("Run and pass AI Pre-Verification first.", "error");
+          return;
+        }
+        const donorName = activeUser.name;
+        const donorPhone = document.getElementById("donor-phone").value.trim();
+        if (!donorName || !donorPhone) {
+          MedShareUI.toast("Please fill your contact phone.", "error");
+          return;
+        }
+
+        const hubId = document.getElementById("donor-hub").value;
+        const hub = MedShareData.HUBS.find((h) => h.id === hubId) || MedShareData.HUBS[0];
+        const chosenNgoId = document.getElementById("donor-ngo").value;
+        const chosenNgo = MedShareData.NGOS.find((n) => n.id === chosenNgoId);
+
+        let newMed;
+        if (activeMode === "medicine") {
+          newMed = {
+            id: "med_" + Date.now(),
+            donorUserId: activeUser.id,
+            ngoId: chosenNgo ? chosenNgo.id : "",
+            ngoName: chosenNgo ? chosenNgo.name : "Any Partner NGO",
+            donationType: "medicine",
+            name: document.getElementById("med-name").value.trim(),
+            salt: document.getElementById("med-salt").value.trim(),
+            brand: document.getElementById("med-brand").value.trim() || "Community Verified",
+            category: medCatSel.value,
+            quantity: document.getElementById("med-qty").value.trim(),
+            expiry: lastVerifiedReport.detectedExpiry || document.getElementById("med-expiry").value,
+            area: hub.area,
+            hubId: hub.id,
+            donorName,
+            donorType: document.getElementById("donor-type").value,
+            donorPhone,
+            handoverMode: document.getElementById("handover-mode").value,
+            pickupWindow: document.getElementById("pickup-window").value,
+            assignedEmployee: null,
+            isHighValue: false,
+            pricingMode: "free",
+            priceAmount: 0,
+            conditionNotes: document.getElementById("med-notes").value.trim() || "Stored properly, seal intact.",
+            frontImg: frontDataUrl,
+            expiryImg: expiryDataUrl,
+            status: "pending_ngo",
+            createdAt: new Date().toISOString(),
+            aiReport: lastVerifiedReport
+          };
+        } else {
+          const isHighVal = highValueChk.checked;
+          const pMode = isHighVal ? pricingMode.value : "free";
+          const pAmt = pMode === "subsidized" ? Number(document.getElementById("price-amount").value || 0) : 0;
+          newMed = {
+            id: "med_" + Date.now(),
+            donorUserId: activeUser.id,
+            ngoId: chosenNgo ? chosenNgo.id : "",
+            ngoName: chosenNgo ? chosenNgo.name : "Any Partner NGO",
+            donationType: "essentials",
+            name: document.getElementById("ess-name").value.trim(),
+            salt: document.getElementById("ess-specs").value.trim(),
+            brand: document.getElementById("ess-brand").value.trim() || "Community NGO Contribution",
+            category: essCatSel.value,
+            quantity: document.getElementById("ess-qty").value.trim(),
+            expiry: lastVerifiedReport.detectedExpiry || "N/A",
+            area: hub.area,
+            hubId: hub.id,
+            donorName,
+            donorType: document.getElementById("donor-type").value,
+            donorPhone,
+            handoverMode: document.getElementById("handover-mode").value,
+            pickupWindow: document.getElementById("pickup-window").value,
+            assignedEmployee: null,
+            isHighValue: isHighVal,
+            pricingMode: pMode,
+            priceAmount: pAmt,
+            conditionNotes: document.getElementById("ess-notes").value.trim() || `${document.getElementById("ess-condition").value}.`,
+            frontImg: frontDataUrl,
+            expiryImg: expiryDataUrl,
+            status: "pending_ngo",
+            createdAt: new Date().toISOString(),
+            aiReport: lastVerifiedReport
+          };
+        }
+
+        MedShareData.addDonation(newMed);
+        const targetNgoLabel = chosenNgo ? chosenNgo.name : "Partner NGO Network";
+        document.getElementById("submit-success-text").innerHTML =
+          `Your donation passed AI verification and is now in <strong>${targetNgoLabel}'s queue</strong> to verify drop-off or assign a pickup runner.`;
+        document.getElementById("submit-success-card").style.display = "block";
+        submitBtn.disabled = true;
+        submitBtn.textContent = `✓ Submitted to ${targetNgoLabel}`;
+        MedShareUI.toast("Donation queued with AI Report for NGO approval!", "success");
+      });
+
+      document.getElementById("goto-ngo-approve").addEventListener("click", () => {
+        const u = MedShareData.getCurrentUser();
+        if (!u || u.role !== "ngo") {
+          const targetId = document.getElementById("donor-ngo").value;
+          const targetUser = targetId ? MedShareData.DEMO_USERS.find((du) => du.ngoId === targetId) : null;
+          MedShareData.quickDemoLogin("ngo", targetUser ? targetUser.id : undefined);
+        }
+      });
+
+      switchDonationMode(activeMode);
+      updateBufferBadge();
+    });
+  </script>
+  <style>
+    .mode-option-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    @media (max-width: 960px) {
+      .donate-layout, .mode-selector-grid { grid-template-columns: 1fr !important; }
+      .donate-layout aside { position: static !important; }
+    }
+  </style>
+</body>
+</html>

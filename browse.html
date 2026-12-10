@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Browse Available Medicines — MedShare KIET Ghaziabad</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header" id="site-header"></header>
+
+  <main class="section-sm">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="mono-label">Verified Community Inventory</span>
+          <h1 class="section-title">Browse Medicines, Devices &amp; NGO Supplies.</h1>
+        </div>
+        <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+          <button id="toggle-grid-btn" class="btn btn-secondary btn-sm">Grid View</button>
+          <button id="toggle-list-btn" class="btn btn-ghost btn-sm">List View</button>
+          <a href="donate.html" class="btn btn-primary btn-sm">+ Donate Medicine</a>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="panel" style="padding:1.25rem;margin-bottom:1.5rem;">
+        <div class="form-grid" style="grid-template-columns:2fr 1fr 1fr 1fr;">
+          <div class="form-group">
+            <label for="search-input">AI Smart Search (Brand, Salt, Symptom, Area)</label>
+            <input type="text" id="search-input" class="input" placeholder="Try 'Crocin', 'BP meter', 'Blanket', 'Sugar checker'...">
+          </div>
+          <div class="form-group">
+            <label for="filter-category">Category</label>
+            <select id="filter-category" class="select">
+              <option value="all">All Categories</option>
+              <option value="Fever & Pain Relief">Fever &amp; Pain Relief</option>
+              <option value="Digestive & Acidity">Digestive &amp; Acidity</option>
+              <option value="First Aid & OTC">First Aid &amp; OTC</option>
+              <option value="Vitamins & Immunity">Vitamins &amp; Immunity</option>
+              <option value="Antibiotics & Prescription">Antibiotics &amp; Prescription</option>
+              <option value="Diabetes & Chronic">Diabetes &amp; Chronic</option>
+              <option value="Cardiac & Critical Care">Cardiac &amp; Critical Care</option>
+              <option value="Medical Equipment">Medical Equipment (Legacy)</option>
+              <option value="Medical Devices & Monitors">Medical Devices &amp; Monitors</option>
+              <option value="Blankets & Warm Clothing">Blankets &amp; Warm Clothing</option>
+              <option value="Contraceptives & Hygiene Kits">Contraceptives &amp; Hygiene Kits</option>
+              <option value="Other NGO Care Essentials">Other NGO Care Essentials</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="filter-pricing">Donation Type</label>
+            <select id="filter-pricing" class="select">
+              <option value="all">All (Free &amp; Subsidized)</option>
+              <option value="free">100% Free Only</option>
+              <option value="subsidized">High-Value Fair Cost</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="filter-area">Area / Donor Cluster</label>
+            <select id="filter-area" class="select">
+              <option value="all">All KIET &amp; Ghaziabad</option>
+              <option value="kiet">KIET Campus / Hostels / Faculty</option>
+              <option value="vasundhara">Vasundhara</option>
+              <option value="raj nagar">Raj Nagar Extension</option>
+              <option value="vaishali">Vaishali</option>
+            </select>
+          </div>
+        </div>
+        <div id="ai-search-hint" style="display:none;margin-top:0.85rem;padding:0.65rem 0.9rem;border-radius:12px;background:var(--bg-soft-blue);color:var(--blue-600);font-size:0.85rem;font-weight:600;"></div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.5rem;">
+        <span class="mono-label" id="results-count">Loading live inventory...</span>
+        <a href="#map-section" class="mono-label" style="color:var(--blue-600);text-decoration:underline;">Jump to KIET Hub Map ↓</a>
+      </div>
+
+      <div class="med-grid" id="browse-grid"></div>
+
+      <section id="map-section" style="margin-top:4rem;">
+        <div class="section-header">
+          <div>
+            <span class="mono-label">Hyperlocal Map</span>
+            <h2 class="section-title" style="font-size:2rem;">Pickup Hubs &amp; Live Medicine Pins.</h2>
+          </div>
+        </div>
+        <div id="browse-map"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer" id="site-footer"></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/ai-engine.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const grid = document.getElementById("browse-grid");
+      const searchInput = document.getElementById("search-input");
+      const catSelect = document.getElementById("filter-category");
+      const priceSelect = document.getElementById("filter-pricing");
+      const areaSelect = document.getElementById("filter-area");
+      const countEl = document.getElementById("results-count");
+      const hintEl = document.getElementById("ai-search-hint");
+
+      function render() {
+        const allLive = MedShareData.getLiveMedicines();
+        const { items, suggestion } = MedShareAI.smartSearchMedicines(searchInput.value, allLive);
+
+        const filtered = items.filter((m) => {
+          if (catSelect.value !== "all" && m.category !== catSelect.value) return false;
+          if (priceSelect.value !== "all" && m.pricingMode !== priceSelect.value) return false;
+          if (areaSelect.value !== "all" && !m.area.toLowerCase().includes(areaSelect.value)) return false;
+          return true;
+        });
+
+        if (suggestion) {
+          hintEl.style.display = "block";
+          hintEl.textContent = "✦ " + suggestion;
+        } else {
+          hintEl.style.display = "none";
+        }
+
+        countEl.textContent = `Showing ${filtered.length} AI & NGO Verified Listing(s)`;
+
+        if (filtered.length === 0) {
+          grid.innerHTML = `
+            <div class="panel" style="grid-column:1/-1;text-align:center;padding:3rem;">
+              <h3 style="margin:0 0 0.5rem;">No matching medicines found right now</h3>
+              <p style="color:#4b5563;margin:0 0 1.25rem;">Try clearing filters or ask MediBot AI in the bottom-right corner.</p>
+              <button class="btn btn-secondary btn-sm" id="reset-filters">Reset Filters</button>
+            </div>
+          `;
+          document.getElementById("reset-filters").addEventListener("click", () => {
+            searchInput.value = "";
+            catSelect.value = "all";
+            priceSelect.value = "all";
+            areaSelect.value = "all";
+            render();
+          });
+          return;
+        }
+
+        grid.innerHTML = filtered.map(MedShareUI.renderMedCard).join("");
+      }
+
+      [searchInput, catSelect, priceSelect, areaSelect].forEach((el) =>
+        el.addEventListener("input", render)
+      );
+
+      document.getElementById("toggle-grid-btn").addEventListener("click", () => {
+        grid.classList.remove("list-view");
+      });
+      document.getElementById("toggle-list-btn").addEventListener("click", () => {
+        grid.classList.add("list-view");
+      });
+
+      render();
+      MedShareUI.renderMap("browse-map");
+    });
+  </script>
+</body>
+</html>

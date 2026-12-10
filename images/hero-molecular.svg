@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 680" width="720" height="680">
+  <defs>
+    <linearGradient id="heroBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef7fb"/>
+      <stop offset="55%" stop-color="#e4f3f0"/>
+      <stop offset="100%" stop-color="#d7efe8"/>
+    </linearGradient>
+    <linearGradient id="helixA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0ea5e9">
+        <animate attributeName="stop-color" values="#0ea5e9;#10b981;#0ea5e9" dur="6s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="50%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#84cc16">
+        <animate attributeName="stop-color" values="#84cc16;#0ea5e9;#84cc16" dur="6s" repeatCount="indefinite"/>
+      </stop>
+    </linearGradient>
+    <linearGradient id="helixB" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="60%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#a3e635"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#bef264" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#0ea5e9" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#0f172a" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <rect width="720" height="680" fill="url(#heroBg)"/>
+  <circle cx="390" cy="310" r="250" fill="url(#glow)">
+    <animate attributeName="r" values="235;275;235" dur="5s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0.75;1;0.75" dur="5s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Animated architectural orbital rings -->
+  <g transform="translate(380, 320)">
+    <circle r="190" fill="none" stroke="#94a3b8" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="6 10">
+      <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="32s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="270" fill="none" stroke="#10b981" stroke-opacity="0.14" stroke-width="1.5" stroke-dasharray="14 12">
+      <animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="44s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+
+  <!-- Organic Double Helix / Care Network Ribbon with gentle float -->
+  <g filter="url(#softShadow)">
+    <animateTransform attributeName="transform" type="translate" values="0,0; 0,-8; 0,0" dur="6s" repeatCount="indefinite"/>
+
+    <!-- Rungs -->
+    <g stroke="#ffffff" stroke-width="11" stroke-linecap="round" opacity="0.9">
+      <line x1="255" y1="120" x2="485" y2="120"/>
+      <line x1="278" y1="175" x2="462" y2="175"/>
+      <line x1="280" y1="265" x2="465" y2="265"/>
+      <line x1="242" y1="325" x2="495" y2="325"/>
+      <line x1="265" y1="385" x2="472" y2="385"/>
+      <line x1="282" y1="470" x2="455" y2="470"/>
+      <line x1="245" y1="530" x2="485" y2="530"/>
+    </g>
+    <g stroke="#0ea5e9" stroke-opacity="0.26" stroke-width="4" stroke-linecap="round">
+      <line x1="265" y1="120" x2="475" y2="120"/>
+      <line x1="288" y1="175" x2="452" y2="175"/>
+      <line x1="290" y1="265" x2="455" y2="265"/>
+      <line x1="252" y1="325" x2="485" y2="325"/>
+      <line x1="275" y1="385" x2="462" y2="385"/>
+      <line x1="292" y1="470" x2="445" y2="470"/>
+      <line x1="255" y1="530" x2="475" y2="530"/>
+    </g>
+
+    <!-- Primary Strand -->
+    <path d="M 240 60 C 220 150, 510 190, 490 290 C 470 390, 220 430, 245 540 C 260 600, 340 630, 390 650"
+          fill="none" stroke="url(#helixA)" stroke-width="26" stroke-linecap="round"/>
+    <!-- Secondary Strand -->
+    <path d="M 500 60 C 520 150, 230 190, 250 290 C 270 390, 520 430, 490 540 C 475 600, 405 630, 360 650"
+          fill="none" stroke="url(#helixB)" stroke-width="26" stroke-linecap="round" opacity="0.92"/>
+
+    <!-- Botanical / Capsule Accent Blossoms with pulse -->
+    <g transform="translate(470, 125)">
+      <circle r="18" fill="#d9f99d">
+        <animate attributeName="r" values="16;22;16" dur="3.4s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="8" fill="#10b981"/>
+    </g>
+    <g transform="translate(262, 275)">
+      <circle r="22" fill="#ffffff">
+        <animate attributeName="r" values="20;26;20" dur="4s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="12" fill="#84cc16"/>
+    </g>
+    <g transform="translate(480, 390)">
+      <circle r="20" fill="#bae6fd">
+        <animate attributeName="r" values="18;24;18" dur="3.8s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="9" fill="#0284c7"/>
+    </g>
+    <g transform="translate(250, 520)">
+      <circle r="17" fill="#d9f99d">
+        <animate attributeName="r" values="15;21;15" dur="4.2s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="7" fill="#059669"/>
+    </g>
+
+    <!-- Crisp Floating Capsule Icon Emblem -->
+    <g transform="translate(335, 190)">
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="-28;-16;-28" dur="4.5s" repeatCount="indefinite"/>
+        <rect x="0" y="0" width="76" height="34" rx="17" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+        <path d="M38 0 H59 A17 17 0 0 1 76 17 A17 17 0 0 1 59 34 H38 Z" fill="#10b981"/>
+      </g>
+    </g>
+  </g>
+</svg>
