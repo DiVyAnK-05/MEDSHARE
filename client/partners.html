@@ -159,11 +159,13 @@
 
   <footer class="site-footer" id="site-footer"></footer>
 
+  <script src="js/api.js"></script>
   <script src="js/data.js"></script>
   <script src="js/ai-engine.js"></script>
   <script src="js/app.js"></script>
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      await MedShareData.ready();
       // Render NGOs
       const ngoGrid = document.getElementById("ngo-grid");
       ngoGrid.innerHTML = MedShareData.NGOS.map((n) => `
@@ -221,13 +223,17 @@
         }).join("") || `<p style="color:var(--ink-muted);">No active volunteer calls right now.</p>`;
 
         document.querySelectorAll(".partner-vol-btn").forEach((btn) => {
-          btn.addEventListener("click", () => {
+          btn.addEventListener("click", async () => {
             const u = MedShareData.getCurrentUser();
             const volName = u ? u.name : (prompt("Enter your name & phone to volunteer:") || "").trim();
             if (!volName) return;
-            MedShareData.joinVolunteerNeed(btn.dataset.id, volName);
-            renderVolunteerCalls();
-            MedShareUI.toast("Thank you for volunteering! NGO has received your details.", "success");
+            try {
+              await MedShareData.joinVolunteerNeed(btn.dataset.id, volName);
+              renderVolunteerCalls();
+              MedShareUI.toast("Thank you for volunteering! NGO has received your details.", "success");
+            } catch (err) {
+              MedShareUI.toast(err.message || "Could not join volunteer call.", "error");
+            }
           });
         });
       }
@@ -258,40 +264,48 @@
         });
       });
 
-      document.getElementById("fund-form").addEventListener("submit", (e) => {
+      document.getElementById("fund-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const amt = Number(document.getElementById("fund-amount").value);
         const name = document.getElementById("fund-name").value.trim();
         if (!amt || !name) return;
-        MedShareData.addFundDonation({
-          id: "fund_" + Date.now(),
-          donorName: name,
-          ngoId: document.getElementById("fund-ngo").value,
-          cause: document.getElementById("fund-cause").value,
-          amount: amt,
-          message: document.getElementById("fund-msg").value.trim(),
-          date: new Date().toISOString().slice(0, 10)
-        });
-        e.target.reset();
-        document.getElementById("fund-amount").value = 250;
-        renderFunds();
-        MedShareUI.toast(`Thank you ${name}! ₹${amt} contribution recorded.`, "success");
+        try {
+          await MedShareData.addFundDonation({
+            id: "fund_" + Date.now(),
+            donorName: name,
+            ngoId: document.getElementById("fund-ngo").value,
+            cause: document.getElementById("fund-cause").value,
+            amount: amt,
+            message: document.getElementById("fund-msg").value.trim(),
+            date: new Date().toISOString().slice(0, 10)
+          });
+          e.target.reset();
+          document.getElementById("fund-amount").value = 250;
+          renderFunds();
+          MedShareUI.toast(`Thank you ${name}! ₹${amt} contribution recorded.`, "success");
+        } catch (err) {
+          MedShareUI.toast(err.message || "Could not record contribution.", "error");
+        }
       });
 
-      document.getElementById("review-form").addEventListener("submit", (e) => {
+      document.getElementById("review-form").addEventListener("submit", async (e) => {
         e.preventDefault();
-        MedShareData.addReview({
-          id: "rev_" + Date.now(),
-          author: document.getElementById("rev-author").value.trim(),
-          role: document.getElementById("rev-role").value.trim(),
-          ngo: document.getElementById("rev-ngo").value,
-          rating: Number(document.getElementById("rev-rating").value),
-          text: document.getElementById("rev-text").value.trim(),
-          date: new Date().toISOString().slice(0, 10)
-        });
-        e.target.reset();
-        renderReviews();
-        MedShareUI.toast("Thank you! Your review is now live.", "success");
+        try {
+          await MedShareData.addReview({
+            id: "rev_" + Date.now(),
+            author: document.getElementById("rev-author").value.trim(),
+            role: document.getElementById("rev-role").value.trim(),
+            ngo: document.getElementById("rev-ngo").value,
+            rating: Number(document.getElementById("rev-rating").value),
+            text: document.getElementById("rev-text").value.trim(),
+            date: new Date().toISOString().slice(0, 10)
+          });
+          e.target.reset();
+          renderReviews();
+          MedShareUI.toast("Thank you! Your review is now live.", "success");
+        } catch (err) {
+          MedShareUI.toast(err.message || "Could not post review.", "error");
+        }
       });
 
       renderFunds();

@@ -776,7 +776,79 @@
     return { id: found.id, name: found.name };
   }
 
+  let _backendOnline = false;
+  let _serverState = null;
+  let _readyPromise = null;
+
+  function normalizeState(raw) {
+    const parsed = raw || createInitialState();
+    if (Array.isArray(parsed.medicines) && Array.isArray(parsed.requests)) {
+      parsed.medicines.forEach((m) => {
+        if (!m.approvedByNgoId && m.assignedEmployee) {
+          const inf = inferNgoFromEmployee(m.assignedEmployee);
+          if (inf) {
+            m.approvedByNgoId = inf.id;
+            m.approvedByNgoName = inf.name;
+            m.ngoId = inf.id;
+            m.ngoName = inf.name;
+          }
+        }
+      });
+      parsed.requests.forEach((r) => {
+        const med = parsed.medicines.find((m) => m.id === r.medId);
+        if (med) {
+          const actualNgo = resolveMedicineNgo(med);
+          if (r.ngoId !== actualNgo.id) {
+            r.ngoId = actualNgo.id;
+            r.ngoName = actualNgo.name;
+          }
+        }
+      });
+    }
+    if (!parsed.users) parsed.users = DEMO_USERS;
+    return parsed;
+  }
+
+  async function refreshFromServer() {
+    if (!global.MedShareAPI || !window.location.protocol.startsWith("http")) {
+      _backendOnline = false;
+      return loadState();
+    }
+    try {
+      const data = await global.MedShareAPI.bootstrap();
+      if (data && data.ok) {
+        _backendOnline = true;
+        _serverState = normalizeState({
+          users: DEMO_USERS,
+          currentUser: data.currentUser || null,
+          medicines: data.medicines || [],
+          requests: data.requests || [],
+          reviews: data.reviews || [],
+          funds: data.funds || [],
+          tickets: data.tickets || [],
+          volunteerNeeds: data.volunteerNeeds || [],
+          aiLogs: data.aiLogs || [],
+          ngoActivity: data.ngoActivity || {}
+        });
+        return _serverState;
+      }
+    } catch (err) {
+      _backendOnline = false;
+    }
+    return loadState();
+  }
+
+  function ready() {
+    if (!_readyPromise) {
+      _readyPromise = refreshFromServer();
+    }
+    return _readyPromise;
+  }
+
   function loadState() {
+    if (_backendOnline && _serverState) {
+      return _serverState;
+    }
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) {
@@ -784,42 +856,17 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(init));
         return init;
       }
-      const parsed = JSON.parse(raw);
-      // Keep requests synced to the approving NGO (e.g., if runner belongs to EyeMantra)
-      if (Array.isArray(parsed.medicines) && Array.isArray(parsed.requests)) {
-        let changed = false;
-        parsed.medicines.forEach((m) => {
-          if (!m.approvedByNgoId && m.assignedEmployee) {
-            const inf = inferNgoFromEmployee(m.assignedEmployee);
-            if (inf) {
-              m.approvedByNgoId = inf.id;
-              m.approvedByNgoName = inf.name;
-              m.ngoId = inf.id;
-              m.ngoName = inf.name;
-              changed = true;
-            }
-          }
-        });
-        parsed.requests.forEach((r) => {
-          const med = parsed.medicines.find((m) => m.id === r.medId);
-          if (med) {
-            const actualNgo = resolveMedicineNgo(med);
-            if (r.ngoId !== actualNgo.id) {
-              r.ngoId = actualNgo.id;
-              r.ngoName = actualNgo.name;
-              changed = true;
-            }
-          }
-        });
-        if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-      }
-      return parsed;
+      return normalizeState(JSON.parse(raw));
     } catch (e) {
       return createInitialState();
     }
   }
 
   function saveState(state) {
+    if (_backendOnline) {
+      _serverState = state;
+      return;
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (e) {
@@ -827,7 +874,11 @@
     }
   }
 
-  function resetDemoState() {
+  async function resetDemoState() {
+    if (_backendOnline && global.MedShareAPI) {
+      await global.MedShareAPI.admin.resetSeed();
+      return refreshFromServer();
+    }
     const fresh = createInitialState();
     saveState(fresh);
     return fresh;
@@ -839,19 +890,34 @@
     DEMO_USERS,
     HUB_TO_NGO,
     resolveMedicineNgo,
+    ready,
+    refresh: refreshFromServer,
+    isBackendOnline() {
+      return _backendOnline;
+    },
     loadState,
     saveState,
     resetDemoState,
     getCurrentUser() {
       return loadState().currentUser;
     },
-    registerUser({ name, email, pass, phone = "", area = "", role = "donor", donorType = "Household Donor" }) {
+    async registerUser({ name, email, pass, phone = "", area = "", role = "donor", donorType = "Household Donor" }) {
       const cleanName = (name || "").trim();
       const cleanEmail = (email || "").trim().toLowerCase();
       const cleanPass = (pass || "").trim();
       if (cleanName.length < 2) return { ok: false, error: "Please enter your full name." };
       if (!cleanEmail.includes("@") || !cleanEmail.includes(".")) return { ok: false, error: "Please enter a valid email address." };
       if (cleanPass.length < 4) return { ok: false, error: "Password must be at least 4 characters." };
+
+      if (_backendOnline && global.MedShareAPI) {
+        try {
+          const res = await global.MedShareAPI.auth.register({ name: cleanName, email: cleanEmail, pass: cleanPass, phone, area, role, donorType });
+          await refreshFromServer();
+          return { ok: true, user: res.user };
+        } catch (err) {
+          return { ok: false, error: err.message || "Registration failed." };
+        }
+      }
 
       const state = loadState();
       if (state.users.some((u) => u.email.toLowerCase() === cleanEmail)) {
@@ -874,7 +940,17 @@
       saveState(state);
       return { ok: true, user: newUser };
     },
-    loginWithCredentials(email, pass, expectedRole) {
+    async loginWithCredentials(email, pass, expectedRole) {
+      if (_backendOnline && global.MedShareAPI) {
+        try {
+          const res = await global.MedShareAPI.auth.login({ email, pass, expectedRole });
+          await refreshFromServer();
+          return { ok: true, user: res.user };
+        } catch (err) {
+          return { ok: false, error: err.message || "Invalid email or password." };
+        }
+      }
+
       const state = loadState();
       const user = state.users.find(
         (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.pass === pass
@@ -895,7 +971,17 @@
       saveState(state);
       return { ok: true, user };
     },
-    quickDemoLogin(role, userId) {
+    async quickDemoLogin(role, userId) {
+      if (_backendOnline && global.MedShareAPI) {
+        try {
+          const res = await global.MedShareAPI.auth.demoLogin({ role, userId });
+          await refreshFromServer();
+          return res.user;
+        } catch (err) {
+          return null;
+        }
+      }
+
       const state = loadState();
       const user = userId
         ? state.users.find((u) => u.id === userId)
@@ -913,7 +999,14 @@
       saveState(state);
       return user;
     },
-    logout() {
+    async logout() {
+      if (_backendOnline && global.MedShareAPI) {
+        try {
+          await global.MedShareAPI.auth.logout();
+        } catch (e) {}
+        if (_serverState) _serverState.currentUser = null;
+        return;
+      }
       const state = loadState();
       state.currentUser = null;
       saveState(state);
@@ -927,7 +1020,12 @@
     getMedicineById(id) {
       return loadState().medicines.find((m) => m.id === id);
     },
-    addDonation(medObj) {
+    async addDonation(medObj) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.medicines.create(medObj);
+        await refreshFromServer();
+        return res.medicine;
+      }
       const state = loadState();
       state.medicines.unshift(medObj);
       state.aiLogs.unshift({
@@ -941,7 +1039,14 @@
       saveState(state);
       return medObj;
     },
-    logFailedAI(medName, reason, confidence) {
+    async logFailedAI(medName, reason, confidence) {
+      if (_backendOnline && global.MedShareAPI) {
+        try {
+          await global.MedShareAPI.medicines.logFailedAI({ medName, reason, confidence });
+          await refreshFromServer();
+        } catch (e) {}
+        return;
+      }
       const state = loadState();
       state.aiLogs.unshift({
         id: "ai_" + Date.now(),
@@ -953,7 +1058,12 @@
       });
       saveState(state);
     },
-    updateMedicineStatus(id, status, extra) {
+    async updateMedicineStatus(id, status, extra) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.medicines.updateStatus(id, { status, ...(extra || {}) });
+        await refreshFromServer();
+        return res.medicine;
+      }
       const state = loadState();
       const idx = state.medicines.findIndex((m) => m.id === id);
       if (idx === -1) return null;
@@ -961,13 +1071,23 @@
       saveState(state);
       return state.medicines[idx];
     },
-    addRequest(reqObj) {
+    async addRequest(reqObj) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.requests.create(reqObj);
+        await refreshFromServer();
+        return res.request;
+      }
       const state = loadState();
       state.requests.unshift(reqObj);
       saveState(state);
       return reqObj;
     },
-    updateRequestStatus(reqId, status, assignedEmployee, onTime) {
+    async updateRequestStatus(reqId, status, assignedEmployee, onTime) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.requests.updateStatus(reqId, { status, assignedEmployee, onTime });
+        await refreshFromServer();
+        return res.request;
+      }
       const state = loadState();
       const idx = state.requests.findIndex((r) => r.id === reqId);
       if (idx === -1) return null;
@@ -977,19 +1097,34 @@
       saveState(state);
       return state.requests[idx];
     },
-    addReview(reviewObj) {
+    async addReview(reviewObj) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.community.addReview(reviewObj);
+        await refreshFromServer();
+        return res.review;
+      }
       const state = loadState();
       state.reviews.unshift(reviewObj);
       saveState(state);
       return reviewObj;
     },
-    addFundDonation(fundObj) {
+    async addFundDonation(fundObj) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.community.addFundDonation(fundObj);
+        await refreshFromServer();
+        return res.fund;
+      }
       const state = loadState();
       state.funds.unshift({ ngoThanks: "", ...fundObj });
       saveState(state);
       return fundObj;
     },
-    thankFundDonor(fundId, thanksMsg) {
+    async thankFundDonor(fundId, thanksMsg) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.ngos.thankFundDonor(fundId, thanksMsg);
+        await refreshFromServer();
+        return res.fund;
+      }
       const state = loadState();
       const idx = state.funds.findIndex((f) => f.id === fundId);
       if (idx === -1) return null;
@@ -997,7 +1132,12 @@
       saveState(state);
       return state.funds[idx];
     },
-    addTicket(ticketObj) {
+    async addTicket(ticketObj) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.community.addTicket(ticketObj);
+        await refreshFromServer();
+        return res.ticket;
+      }
       const state = loadState();
       state.tickets = state.tickets || [];
       const item = {
@@ -1012,7 +1152,12 @@
       saveState(state);
       return item;
     },
-    replyTicket(ticketId, replyText, status, repliedBy) {
+    async replyTicket(ticketId, replyText, status, repliedBy) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.community.replyTicket(ticketId, { reply: replyText, status, repliedBy });
+        await refreshFromServer();
+        return res.ticket;
+      }
       const state = loadState();
       state.tickets = state.tickets || [];
       const idx = state.tickets.findIndex((t) => t.id === ticketId);
@@ -1023,7 +1168,12 @@
       saveState(state);
       return state.tickets[idx];
     },
-    addVolunteerNeed(needObj) {
+    async addVolunteerNeed(needObj) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.ngos.createVolunteerNeed(needObj);
+        await refreshFromServer();
+        return res.volunteerNeed;
+      }
       const state = loadState();
       state.volunteerNeeds = state.volunteerNeeds || [];
       const item = {
@@ -1035,7 +1185,12 @@
       saveState(state);
       return item;
     },
-    joinVolunteerNeed(needId, volunteerName) {
+    async joinVolunteerNeed(needId, volunteerName) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.ngos.joinVolunteerNeed(needId, volunteerName);
+        await refreshFromServer();
+        return res.volunteerNeed;
+      }
       const state = loadState();
       state.volunteerNeeds = state.volunteerNeeds || [];
       const idx = state.volunteerNeeds.findIndex((v) => v.id === needId);

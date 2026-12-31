@@ -1,0 +1,11 @@
+{
+  "name": "medshare-fullstack",
+  "version": "1.0.0",
+  "description": "MedShare KIET Ghaziabad Pilot - Full Stack Community Medicine Redistribution",
+  "scripts": {
+    "install-server": "npm --prefix server install",
+    "start": "npm --prefix server start",
+    "dev": "npm --prefix server run dev",
+    "seed": "npm --prefix server run seed"
+  }
+}

@@ -154,8 +154,8 @@
 
     const logoutBtn = document.getElementById("nav-logout-btn");
     if (logoutBtn) {
-      logoutBtn.addEventListener("click", () => {
-        global.MedShareData.logout();
+      logoutBtn.addEventListener("click", async () => {
+        await global.MedShareData.logout();
         toast("Logged out cleanly.", "info");
         setTimeout(() => (window.location.href = "index.html"), 350);
       });
@@ -474,7 +474,7 @@
   }
 
   let uiBooted = false;
-  function bootUI() {
+  async function bootUI() {
     if (uiBooted) return;
     uiBooted = true;
     mountHeader();
@@ -483,6 +483,10 @@
       mountChatbox();
     }
     initScrollReveals();
+    if (global.MedShareData && global.MedShareData.ready) {
+      await global.MedShareData.ready();
+      mountHeader();
+    }
   }
 
   if (document.readyState === "loading") {

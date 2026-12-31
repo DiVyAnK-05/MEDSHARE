@@ -111,11 +111,13 @@
 
   <footer class="site-footer" id="site-footer"></footer>
 
+  <script src="js/api.js"></script>
   <script src="js/data.js"></script>
   <script src="js/ai-engine.js"></script>
   <script src="js/app.js"></script>
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      await MedShareData.ready();
       const user = MedShareData.getCurrentUser();
       if (user) {
         document.getElementById("help-name").value = user.name;
@@ -140,27 +142,31 @@
         `).join("") || `<p style="color:var(--ink-muted);margin:0;">No tickets filed yet.</p>`;
       }
 
-      document.getElementById("help-ticket-form").addEventListener("submit", (e) => {
+      document.getElementById("help-ticket-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const ngoId = document.getElementById("help-ngo").value;
         const ngoObj = MedShareData.NGOS.find((n) => n.id === ngoId);
-        MedShareData.addTicket({
-          fromUserId: user ? user.id : "visitor",
-          fromName: document.getElementById("help-name").value.trim(),
-          fromRole: document.getElementById("help-role").value,
-          targetRole: "admin",
-          ngoId,
-          ngoName: ngoObj ? ngoObj.name : "Platform Admin",
-          medName: document.getElementById("help-med").value.trim(),
-          category: document.getElementById("help-category").value,
-          subject: document.getElementById("help-subject").value.trim(),
-          message: document.getElementById("help-message").value.trim()
-        });
-        document.getElementById("help-subject").value = "";
-        document.getElementById("help-message").value = "";
-        document.getElementById("help-med").value = "";
-        renderTickets();
-        MedShareUI.toast("Report submitted to Admin Divyank & Support Desk!", "success");
+        try {
+          await MedShareData.addTicket({
+            fromUserId: user ? user.id : "visitor",
+            fromName: document.getElementById("help-name").value.trim(),
+            fromRole: document.getElementById("help-role").value,
+            targetRole: "admin",
+            ngoId,
+            ngoName: ngoObj ? ngoObj.name : "Platform Admin",
+            medName: document.getElementById("help-med").value.trim(),
+            category: document.getElementById("help-category").value,
+            subject: document.getElementById("help-subject").value.trim(),
+            message: document.getElementById("help-message").value.trim()
+          });
+          document.getElementById("help-subject").value = "";
+          document.getElementById("help-message").value = "";
+          document.getElementById("help-med").value = "";
+          renderTickets();
+          MedShareUI.toast("Report submitted to Admin Divyank & Support Desk!", "success");
+        } catch (err) {
+          MedShareUI.toast(err.message || "Could not submit report.", "error");
+        }
       });
 
       renderTickets();

@@ -120,11 +120,13 @@
 
   <footer class="site-footer" id="site-footer"></footer>
 
+  <script src="js/api.js"></script>
   <script src="js/data.js"></script>
   <script src="js/ai-engine.js"></script>
   <script src="js/app.js"></script>
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      await MedShareData.ready();
       const params = new URLSearchParams(window.location.search);
       const rawNext = params.get("next") || "";
       const allowedNext = ["donate.html", "donate.html#essentials", "browse.html", "dashboard.html"];
@@ -209,19 +211,21 @@
       });
 
       cardsEl.querySelectorAll(".instant-demo-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const user = MedShareData.quickDemoLogin(btn.dataset.role, btn.dataset.id);
+        btn.addEventListener("click", async () => {
+          const user = await MedShareData.quickDemoLogin(btn.dataset.role, btn.dataset.id);
           if (user) {
             MedShareUI.toast(`Signed in as ${user.name} (${user.role.toUpperCase()})`, "success");
             const dest = safeNext || "dashboard.html";
             setTimeout(() => (window.location.href = dest), 350);
+          } else {
+            MedShareUI.toast("Demo login failed or disabled.", "error");
           }
         });
       });
 
-      loginForm.addEventListener("submit", (e) => {
+      loginForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const res = MedShareData.loginWithCredentials(emailInput.value, passInput.value, selectedRole);
+        const res = await MedShareData.loginWithCredentials(emailInput.value, passInput.value, selectedRole);
         if (!res.ok) {
           errBox.style.display = "block";
           errBox.textContent = res.error;
@@ -231,11 +235,11 @@
         setTimeout(() => (window.location.href = destinationForUser(res.user)), 350);
       });
 
-      registerForm.addEventListener("submit", (e) => {
+      registerForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         regErrBox.style.display = "none";
         const role = document.getElementById("reg-role").value;
-        const res = MedShareData.registerUser({
+        const res = await MedShareData.registerUser({
           name: document.getElementById("reg-name").value,
           email: document.getElementById("reg-email").value,
           phone: document.getElementById("reg-phone").value,

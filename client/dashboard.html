@@ -29,11 +29,13 @@
 
   <footer class="site-footer" id="site-footer"></footer>
 
+  <script src="js/api.js"></script>
   <script src="js/data.js"></script>
   <script src="js/ai-engine.js"></script>
   <script src="js/app.js"></script>
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      await MedShareData.ready();
       const root = document.getElementById("portal-root");
       const modal = document.getElementById("ai-report-modal");
       const modalBody = document.getElementById("modal-body");
@@ -213,7 +215,7 @@
                               <tr>
                                 <td><strong>${esc(m.name)}</strong><br><span style="font-size:0.78rem;color:var(--ink-subtle);">${esc(m.quantity)} • ${m.expiry === "N/A" ? "Care Supply" : "Exp " + esc(m.expiry)}</span></td>
                                 <td><button class="btn btn-ghost btn-sm inspect-ai-btn" data-id="${m.id}">${m.aiReport?.confidence || 95}% Report</button></td>
-                                <td><span class="badge ${m.status === "approved" ? "badge-green" : m.status === "pending_ngo" ? "badge-amber" : "badge-red"}">${m.status === "approved" ? "Approved" : m.status === "pending_ngo" ? "Pending" : "Rejected"}</span></td>
+                                <td><span class="badge ${m.status === "approved" || m.status === "delivered" ? "badge-green" : m.status === "reserved" ? "badge-blue" : m.status === "pending_ngo" ? "badge-amber" : "badge-red"}">${m.status === "approved" ? "Approved" : m.status === "reserved" ? "Booked" : m.status === "delivered" ? "Delivered" : m.status === "pending_ngo" ? "Pending" : "Rejected"}</span></td>
                                 <td>${dest}</td>
                                 <td>${esc(req?.assignedEmployee || m.assignedEmployee || "Assigned on approval")}</td>
                               </tr>
@@ -321,11 +323,11 @@
             </div>
           `;
 
-          document.getElementById("donor-query-form").addEventListener("submit", (e) => {
+          document.getElementById("donor-query-form").addEventListener("submit", async (e) => {
             e.preventDefault();
             const [targetType, ngoId] = document.getElementById("dq-target").value.split(":");
             const ngoObj = MedShareData.NGOS.find((n) => n.id === ngoId);
-            MedShareData.addTicket({
+            await MedShareData.addTicket({
               fromUserId: user.id,
               fromName: user.name,
               fromRole: "donor",
@@ -496,9 +498,9 @@
             </div>
           `;
 
-          document.getElementById("rec-feedback-form").addEventListener("submit", (e) => {
+          document.getElementById("rec-feedback-form").addEventListener("submit", async (e) => {
             e.preventDefault();
-            MedShareData.addReview({
+            await MedShareData.addReview({
               id: "rev_" + Date.now(),
               author: user.name,
               role: `Receiver • ${user.area}`,
@@ -511,11 +513,11 @@
             renderPortal();
           });
 
-          document.getElementById("rec-issue-form").addEventListener("submit", (e) => {
+          document.getElementById("rec-issue-form").addEventListener("submit", async (e) => {
             e.preventDefault();
             const ngoId = document.getElementById("ri-ngo").value;
             const ngoObj = MedShareData.NGOS.find((n) => n.id === ngoId);
-            MedShareData.addTicket({
+            await MedShareData.addTicket({
               fromUserId: user.id,
               fromName: user.name,
               fromRole: "receiver",
@@ -790,72 +792,80 @@
           `;
 
           root.querySelectorAll(".approve-med-btn").forEach((b) => {
-            b.addEventListener("click", () => {
+            b.addEventListener("click", async () => {
               const sel = root.querySelector(`.runner-select[data-id="${b.dataset.id}"]`);
               const runner = sel ? sel.value : runners[0];
-              MedShareData.updateMedicineStatus(b.dataset.id, "approved", {
-                assignedEmployee: runner,
-                approvedByNgoId: myNgoId,
-                approvedByNgoName: ngoProfile.name,
-                ngoId: myNgoId,
-                ngoName: ngoProfile.name
-              });
-              MedShareUI.mountHeader();
-              renderPortal();
-              MedShareUI.toast(`Approved live under ${ngoProfile.name} with runner ${runner}!`, "success");
+              try {
+                await MedShareData.updateMedicineStatus(b.dataset.id, "approved", {
+                  assignedEmployee: runner,
+                  approvedByNgoId: myNgoId,
+                  approvedByNgoName: ngoProfile.name,
+                  ngoId: myNgoId,
+                  ngoName: ngoProfile.name
+                });
+                MedShareUI.mountHeader();
+                renderPortal();
+                MedShareUI.toast(`Approved live under ${ngoProfile.name} with runner ${runner}!`, "success");
+              } catch (err) {
+                MedShareUI.toast(err.message || "Could not approve listing.", "error");
+              }
             });
           });
 
           root.querySelectorAll(".reject-med-btn").forEach((b) => {
-            b.addEventListener("click", () => {
-              MedShareData.updateMedicineStatus(b.dataset.id, "rejected");
-              MedShareUI.mountHeader();
-              renderPortal();
-              MedShareUI.toast("Listing rejected.", "info");
+            b.addEventListener("click", async () => {
+              try {
+                await MedShareData.updateMedicineStatus(b.dataset.id, "rejected");
+                MedShareUI.mountHeader();
+                renderPortal();
+                MedShareUI.toast("Listing rejected.", "info");
+              } catch (err) {
+                MedShareUI.toast(err.message || "Could not reject listing.", "error");
+              }
             });
           });
 
           root.querySelectorAll(".order-runner-select").forEach((sel) => {
-            sel.addEventListener("change", () => {
+            sel.addEventListener("change", async () => {
               if (!sel.value) return;
-              MedShareData.updateRequestStatus(sel.dataset.req, null, sel.value, undefined);
+              await MedShareData.updateRequestStatus(sel.dataset.req, null, sel.value, undefined);
               renderPortal();
               MedShareUI.toast(`Assigned runner: ${sel.value}`, "success");
             });
           });
 
           root.querySelectorAll(".mark-ontime-btn").forEach((b) => {
-            b.addEventListener("click", () => {
-              MedShareData.updateRequestStatus(b.dataset.id, "delivered", undefined, true);
+            b.addEventListener("click", async () => {
+              await MedShareData.updateRequestStatus(b.dataset.id, "delivered", undefined, true);
               renderPortal();
               MedShareUI.toast("Marked delivered ON TIME ✓", "success");
             });
           });
 
           root.querySelectorAll(".mark-late-btn").forEach((b) => {
-            b.addEventListener("click", () => {
-              MedShareData.updateRequestStatus(b.dataset.id, "delivered", undefined, false);
+            b.addEventListener("click", async () => {
+              await MedShareData.updateRequestStatus(b.dataset.id, "delivered", undefined, false);
               renderPortal();
               MedShareUI.toast("Marked delivered (Delayed) for SLA tracking.", "info");
             });
           });
 
           root.querySelectorAll(".ngo-ticket-reply-btn").forEach((b) => {
-            b.addEventListener("click", () => {
+            b.addEventListener("click", async () => {
               const inp = root.querySelector(`.ngo-ticket-reply-input[data-id="${b.dataset.id}"]`);
               if (!inp || !inp.value.trim()) {
                 MedShareUI.toast("Enter a reply message first.", "error");
                 return;
               }
-              MedShareData.replyTicket(b.dataset.id, inp.value.trim(), "resolved", ngoProfile.name);
+              await MedShareData.replyTicket(b.dataset.id, inp.value.trim(), "resolved", ngoProfile.name);
               renderPortal();
               MedShareUI.toast("Replied and marked resolved!", "success");
             });
           });
 
-          document.getElementById("ngo-vol-form").addEventListener("submit", (e) => {
+          document.getElementById("ngo-vol-form").addEventListener("submit", async (e) => {
             e.preventDefault();
-            MedShareData.addVolunteerNeed({
+            await MedShareData.addVolunteerNeed({
               ngoId: myNgoId,
               ngoName: ngoProfile.name,
               type: document.getElementById("nv-type").value,
@@ -869,21 +879,21 @@
           });
 
           root.querySelectorAll(".fund-thanks-btn").forEach((b) => {
-            b.addEventListener("click", () => {
+            b.addEventListener("click", async () => {
               const inp = root.querySelector(`.fund-thanks-input[data-id="${b.dataset.id}"]`);
               if (!inp || !inp.value.trim()) {
                 MedShareUI.toast("Type a thank-you note first.", "error");
                 return;
               }
-              MedShareData.thankFundDonor(b.dataset.id, `${inp.value.trim()} — ${ngoProfile.name}`);
+              await MedShareData.thankFundDonor(b.dataset.id, `${inp.value.trim()} — ${ngoProfile.name}`);
               renderPortal();
               MedShareUI.toast("Thank-you feedback sent to donor!", "success");
             });
           });
 
-          document.getElementById("ngo-admin-feedback-form").addEventListener("submit", (e) => {
+          document.getElementById("ngo-admin-feedback-form").addEventListener("submit", async (e) => {
             e.preventDefault();
-            MedShareData.addTicket({
+            await MedShareData.addTicket({
               fromUserId: user.id,
               fromName: ngoProfile.name,
               fromRole: "ngo",
@@ -1148,10 +1158,10 @@
           });
 
           root.querySelectorAll(".admin-resolve-btn").forEach((b) => {
-            b.addEventListener("click", () => {
+            b.addEventListener("click", async () => {
               const inp = root.querySelector(`.admin-tkt-reply[data-id="${b.dataset.id}"]`);
               const replyText = inp && inp.value.trim() ? inp.value.trim() : "Reviewed and resolved by Divyank & MedShare Team.";
-              MedShareData.replyTicket(b.dataset.id, replyText, b.dataset.status, "Divyank & MedShare Team");
+              await MedShareData.replyTicket(b.dataset.id, replyText, b.dataset.status, "Divyank & MedShare Team");
               renderPortal();
               MedShareUI.toast("Ticket updated with Admin response!", "success");
             });
@@ -1159,9 +1169,9 @@
 
           const resetBtn = document.getElementById("reset-demo-btn");
           if (resetBtn) {
-            resetBtn.addEventListener("click", () => {
-              MedShareData.resetDemoState();
-              MedShareData.quickDemoLogin("admin");
+            resetBtn.addEventListener("click", async () => {
+              await MedShareData.resetDemoState();
+              await MedShareData.quickDemoLogin("admin");
               MedShareUI.mountHeader();
               renderPortal();
               MedShareUI.toast("Demo state reset cleanly.", "info");
@@ -1175,8 +1185,8 @@
         });
 
         root.querySelectorAll(".join-vol-btn").forEach((b) => {
-          b.addEventListener("click", () => {
-            MedShareData.joinVolunteerNeed(b.dataset.id, user.name);
+          b.addEventListener("click", async () => {
+            await MedShareData.joinVolunteerNeed(b.dataset.id, user.name);
             renderPortal();
             MedShareUI.toast("Signed up as volunteer! NGO has received your name.", "success");
           });

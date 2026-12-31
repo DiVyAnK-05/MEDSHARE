@@ -406,11 +406,13 @@
   <footer class="site-footer" id="site-footer"></footer>
 
   <script async src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/data.js"></script>
   <script src="js/ai-engine.js"></script>
   <script src="js/app.js"></script>
   <script>
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+      await MedShareData.ready();
       const hubSelect = document.getElementById("donor-hub");
       hubSelect.innerHTML = MedShareData.HUBS.map(
         (h) => `<option value="${h.id}">${h.name} (${h.area})</option>`
@@ -449,11 +451,11 @@
         });
       });
 
-      document.getElementById("gate-register-form").addEventListener("submit", (e) => {
+      document.getElementById("gate-register-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const errEl = document.getElementById("gate-reg-err");
         errEl.style.display = "none";
-        const res = MedShareData.registerUser({
+        const res = await MedShareData.registerUser({
           name: document.getElementById("gate-reg-name").value,
           phone: document.getElementById("gate-reg-phone").value,
           email: document.getElementById("gate-reg-email").value,
@@ -471,11 +473,11 @@
         MedShareUI.toast(`Welcome ${res.user.name}! Your account is ready to donate.`, "success");
       });
 
-      document.getElementById("gate-login-form").addEventListener("submit", (e) => {
+      document.getElementById("gate-login-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const errEl = document.getElementById("gate-login-err");
         errEl.style.display = "none";
-        const res = MedShareData.loginWithCredentials(
+        const res = await MedShareData.loginWithCredentials(
           document.getElementById("gate-login-email").value,
           document.getElementById("gate-login-pass").value,
           null
@@ -851,7 +853,7 @@
         }
       });
 
-      document.getElementById("donate-form").addEventListener("submit", (e) => {
+      document.getElementById("donate-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const activeUser = MedShareData.getCurrentUser();
         if (!activeUser) {
@@ -943,22 +945,26 @@
           };
         }
 
-        MedShareData.addDonation(newMed);
-        const targetNgoLabel = chosenNgo ? chosenNgo.name : "Partner NGO Network";
-        document.getElementById("submit-success-text").innerHTML =
-          `Your donation passed AI verification and is now in <strong>${targetNgoLabel}'s queue</strong> to verify drop-off or assign a pickup runner.`;
-        document.getElementById("submit-success-card").style.display = "block";
-        submitBtn.disabled = true;
-        submitBtn.textContent = `✓ Submitted to ${targetNgoLabel}`;
-        MedShareUI.toast("Donation queued with AI Report for NGO approval!", "success");
+        try {
+          await MedShareData.addDonation(newMed);
+          const targetNgoLabel = chosenNgo ? chosenNgo.name : "Partner NGO Network";
+          document.getElementById("submit-success-text").innerHTML =
+            `Your donation passed AI verification and is now in <strong>${targetNgoLabel}'s queue</strong> to verify drop-off or assign a pickup runner.`;
+          document.getElementById("submit-success-card").style.display = "block";
+          submitBtn.disabled = true;
+          submitBtn.textContent = `✓ Submitted to ${targetNgoLabel}`;
+          MedShareUI.toast("Donation queued with AI Report for NGO approval!", "success");
+        } catch (err) {
+          MedShareUI.toast(err.message || "Donation blocked by server safety check.", "error");
+        }
       });
 
-      document.getElementById("goto-ngo-approve").addEventListener("click", () => {
+      document.getElementById("goto-ngo-approve").addEventListener("click", async () => {
         const u = MedShareData.getCurrentUser();
         if (!u || u.role !== "ngo") {
           const targetId = document.getElementById("donor-ngo").value;
           const targetUser = targetId ? MedShareData.DEMO_USERS.find((du) => du.ngoId === targetId) : null;
-          MedShareData.quickDemoLogin("ngo", targetUser ? targetUser.id : undefined);
+          await MedShareData.quickDemoLogin("ngo", targetUser ? targetUser.id : undefined);
         }
       });
 
