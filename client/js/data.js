@@ -777,6 +777,7 @@
   }
 
   let _backendOnline = false;
+  let _backendError = "";
   let _serverState = null;
   let _readyPromise = null;
 
@@ -812,12 +813,14 @@
   async function refreshFromServer() {
     if (!global.MedShareAPI || !window.location.protocol.startsWith("http")) {
       _backendOnline = false;
+      _backendError = "Static file mode (no HTTP server)";
       return loadState();
     }
     try {
       const data = await global.MedShareAPI.bootstrap();
       if (data && data.ok) {
         _backendOnline = true;
+        _backendError = "";
         _serverState = normalizeState({
           users: DEMO_USERS,
           currentUser: data.currentUser || null,
@@ -832,8 +835,11 @@
         });
         return _serverState;
       }
+      _backendOnline = false;
+      _backendError = (data && data.error) || "Invalid API response";
     } catch (err) {
       _backendOnline = false;
+      _backendError = err.message || "Backend API unreachable";
     }
     return loadState();
   }
@@ -894,6 +900,9 @@
     refresh: refreshFromServer,
     isBackendOnline() {
       return _backendOnline;
+    },
+    getBackendError() {
+      return _backendError;
     },
     loadState,
     saveState,
