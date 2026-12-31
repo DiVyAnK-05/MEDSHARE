@@ -13,7 +13,7 @@ const userSchema = new mongoose.Schema(
     donorType: { type: String, default: "Household Donor" },
     badge: { type: String, default: "Registered User" },
     verified: { type: Boolean, default: true },
-    status: { type: String, enum: ["active", "suspended"], default: "active", index: true },
+    status: { type: String, enum: ["active", "pending", "suspended"], default: "active", index: true },
     consentGiven: { type: Boolean, default: true },
     consentAt: { type: Date, default: Date.now }
   },

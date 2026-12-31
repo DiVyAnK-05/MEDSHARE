@@ -105,7 +105,7 @@
       </section>
 
       <!-- Service Reviews Section -->
-      <section id="reviews">
+      <section id="reviews" style="margin-bottom:4rem;">
         <div class="section-header">
           <div>
             <span class="mono-label">Community Trust</span>
@@ -154,6 +154,59 @@
           </form>
         </div>
       </section>
+
+      <!-- Real NGO Partner Onboarding Application -->
+      <section id="apply-ngo" style="margin-top:3.5rem;">
+        <div class="section-header">
+          <div>
+            <span class="mono-label">Real NGO Onboarding • Drugs Rules 1945 Gate</span>
+            <h2 class="section-title" style="font-size:2rem;">Apply to Join MedShare as a Partner NGO.</h2>
+          </div>
+          <span class="badge badge-amber">Verified by Admin Divyank Before Activation</span>
+        </div>
+        <form id="ngo-apply-form" class="panel">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="ngo-app-name">NGO / Charitable Clinic Name *</label>
+              <input type="text" id="ngo-app-name" class="input" placeholder="e.g., Seva Care Trust Ghaziabad" required>
+            </div>
+            <div class="form-group">
+              <label for="ngo-app-darpan">NGO Darpan ID / Trust Reg No. *</label>
+              <input type="text" id="ngo-app-darpan" class="input" placeholder="e.g., UP/2026/0391821" required>
+            </div>
+            <div class="form-group">
+              <label for="ngo-app-pharm">Registered Pharmacist Name *</label>
+              <input type="text" id="ngo-app-pharm" class="input" placeholder="e.g., R.K. Verma (B.Pharm)" required>
+            </div>
+            <div class="form-group">
+              <label for="ngo-app-reg">State Pharmacy Council Reg No. *</label>
+              <input type="text" id="ngo-app-reg" class="input" placeholder="e.g., UPPC-44102 (or Non-Medicine Only)" required>
+            </div>
+            <div class="form-group">
+              <label for="ngo-app-lic">Drug License / Clinic Exemption Note</label>
+              <input type="text" id="ngo-app-lic" class="input" placeholder="Form 20/21 or Care Essentials Only">
+            </div>
+            <div class="form-group">
+              <label for="ngo-app-area">Service Zone / Hub Area *</label>
+              <input type="text" id="ngo-app-area" class="input" placeholder="e.g., Indirapuram & Vaishali" required>
+            </div>
+            <div class="form-group">
+              <label for="ngo-app-email">Official NGO Login Email *</label>
+              <input type="email" id="ngo-app-email" class="input" placeholder="ops@sevacare.org" required>
+            </div>
+            <div class="form-group">
+              <label for="ngo-app-phone">Contact Phone *</label>
+              <input type="tel" id="ngo-app-phone" class="input" placeholder="+91 98XXX XXXXX" required>
+            </div>
+            <div class="form-group full">
+              <label for="ngo-app-pass">Create Portal Password (min 4 chars) *</label>
+              <input type="password" id="ngo-app-pass" class="input" placeholder="••••••••" required>
+            </div>
+          </div>
+          <div id="ngo-apply-status" style="display:none;margin-top:0.85rem;padding:0.75rem;border-radius:10px;background:#ecfdf5;color:#065f46;font-size:0.85rem;font-weight:600;"></div>
+          <button type="submit" class="btn btn-primary" style="margin-top:1.1rem;">Submit NGO Verification Application →</button>
+        </form>
+      </section>
     </div>
   </main>
 
@@ -168,7 +221,8 @@
       await MedShareData.ready();
       // Render NGOs
       const ngoGrid = document.getElementById("ngo-grid");
-      ngoGrid.innerHTML = MedShareData.NGOS.map((n) => `
+      const activeNgos = MedShareData.getNgos().filter((n) => n.approvalStatus !== "pending" && n.approvalStatus !== "suspended");
+      ngoGrid.innerHTML = activeNgos.map((n) => `
         <article class="panel" style="display:flex;flex-direction:column;gap:0.65rem;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
             <span class="badge badge-green">Verified Partner</span>
@@ -281,7 +335,32 @@
           });
           e.target.reset();
           document.getElementById("fund-amount").value = 250;
-          renderFunds();
+          document.getElementById("ngo-apply-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const box = document.getElementById("ngo-apply-status");
+        box.style.display = "none";
+        try {
+          const res = await MedShareData.applyNgoPartner({
+            name: document.getElementById("ngo-app-name").value.trim(),
+            darpanId: document.getElementById("ngo-app-darpan").value.trim(),
+            pharmacistName: document.getElementById("ngo-app-pharm").value.trim(),
+            pharmacistRegNo: document.getElementById("ngo-app-reg").value.trim(),
+            drugLicenseNo: document.getElementById("ngo-app-lic").value.trim(),
+            area: document.getElementById("ngo-app-area").value.trim(),
+            contactEmail: document.getElementById("ngo-app-email").value.trim(),
+            contactPhone: document.getElementById("ngo-app-phone").value.trim(),
+            password: document.getElementById("ngo-app-pass").value
+          });
+          box.style.display = "block";
+          box.textContent = res.message || "Application submitted! Pending Admin approval.";
+          e.target.reset();
+          MedShareUI.toast("NGO application sent to Admin Divyank!", "success");
+        } catch (err) {
+          MedShareUI.toast(err.message || "Could not submit application.", "error");
+        }
+      });
+
+      renderFunds();
           MedShareUI.toast(`Thank you ${name}! ₹${amt} contribution recorded.`, "success");
         } catch (err) {
           MedShareUI.toast(err.message || "Could not record contribution.", "error");
@@ -305,6 +384,31 @@
           MedShareUI.toast("Thank you! Your review is now live.", "success");
         } catch (err) {
           MedShareUI.toast(err.message || "Could not post review.", "error");
+        }
+      });
+
+      document.getElementById("ngo-apply-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const box = document.getElementById("ngo-apply-status");
+        box.style.display = "none";
+        try {
+          const res = await MedShareData.applyNgoPartner({
+            name: document.getElementById("ngo-app-name").value.trim(),
+            darpanId: document.getElementById("ngo-app-darpan").value.trim(),
+            pharmacistName: document.getElementById("ngo-app-pharm").value.trim(),
+            pharmacistRegNo: document.getElementById("ngo-app-reg").value.trim(),
+            drugLicenseNo: document.getElementById("ngo-app-lic").value.trim(),
+            area: document.getElementById("ngo-app-area").value.trim(),
+            contactEmail: document.getElementById("ngo-app-email").value.trim(),
+            contactPhone: document.getElementById("ngo-app-phone").value.trim(),
+            password: document.getElementById("ngo-app-pass").value
+          });
+          box.style.display = "block";
+          box.textContent = res.message || "Application submitted! Pending Admin approval.";
+          e.target.reset();
+          MedShareUI.toast("NGO application sent to Admin Divyank!", "success");
+        } catch (err) {
+          MedShareUI.toast(err.message || "Could not submit application.", "error");
         }
       });
 

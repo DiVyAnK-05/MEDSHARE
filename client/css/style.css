@@ -266,6 +266,70 @@ textarea {
   font-weight: 700;
 }
 
+.nav-notif-wrap {
+  position: relative;
+}
+
+.nav-notif-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  font-size: 0.95rem;
+}
+
+.nav-notif-count {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.nav-notif-popover {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 46px;
+  width: min(340px, 88vw);
+  background: var(--bg-surface);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 0.9rem;
+  box-shadow: var(--shadow-lg);
+  z-index: 110;
+}
+
+.nav-notif-popover.open {
+  display: block;
+}
+
+.leaflet-container {
+  z-index: 1 !important;
+  font-family: var(--font-sans) !important;
+}
+
+body.portal-role-admin .nav-notif-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+
 .mobile-toggle {
   display: none;
   background: var(--bg-surface);

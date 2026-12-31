@@ -154,6 +154,10 @@
                   </select>
                 </div>
                 <div class="form-group full">
+                  <label for="req-rx">Prescription Photo (Recommended for Rx / Chronic Meds — Kept Private to NGO Pharmacist)</label>
+                  <input type="file" id="req-rx" accept="image/*" class="input" style="padding:0.55rem;">
+                </div>
+                <div class="form-group full">
                   <label for="req-note">Prescription / Availability Note</label>
                   <textarea id="req-note" class="textarea" placeholder="Optional note for NGO runner (e.g., call 10 mins before reaching Gate 2)..."></textarea>
                 </div>
@@ -208,6 +212,17 @@
           return;
         }
 
+        let rxImg = "";
+        const rxFile = document.getElementById("req-rx")?.files?.[0];
+        if (rxFile) {
+          rxImg = await new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result || "");
+            reader.onerror = () => resolve("");
+            reader.readAsDataURL(rxFile);
+          });
+        }
+
         const ngoMeta = MedShareData.resolveMedicineNgo(med);
 
         try {
@@ -225,6 +240,7 @@
             deliveryMode: rMode,
             timeSlot: rSlot,
             note: document.getElementById("req-note").value.trim(),
+            prescriptionImg: rxImg,
             status: "scheduled",
             onTime: null,
             assignedEmployee: med.assignedEmployee || "Unassigned",
@@ -233,8 +249,9 @@
 
           document.getElementById("request-confirmation").style.display = "block";
           document.getElementById("req-pass-details").innerHTML =
-            `Pass <strong>#${reqObj.id.slice(-5)}</strong> booked with <strong>${ngoMeta.name}</strong> for <strong>${rSlot}</strong> (${rMode === "ngo_delivery" ? "NGO Scheduled Delivery" : "Hub Self-Pickup"}).`;
-          MedShareUI.toast("Time-slot booked! NGO notified to avoid wasted trips.", "success");
+            `Pass <strong>#${reqObj.id.slice(-5)}</strong> booked with <strong>${ngoMeta.name}</strong> for <strong>${rSlot}</strong> (${rMode === "ngo_delivery" ? "NGO Scheduled Delivery" : "Hub Self-Pickup"}).` +
+            (reqObj.handoverOtp ? `<br><span class="badge badge-amber" style="margin-top:0.5rem;font-size:0.86rem;">🔐 Handover OTP: <strong>${reqObj.handoverOtp}</strong> (Share with runner on arrival)</span>` : "");
+          MedShareUI.toast("Time-slot booked! Handover OTP generated & NGO notified.", "success");
         } catch (err) {
           MedShareUI.toast(err.message || "Could not book this item.", "error");
         }

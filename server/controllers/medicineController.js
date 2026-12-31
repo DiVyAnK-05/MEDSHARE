@@ -2,6 +2,7 @@ const Medicine = require("../models/Medicine");
 const Ngo = require("../models/Ngo");
 const AiLog = require("../models/AiLog");
 const { validateDonationSafety, resolveMedicineNgo, recordAudit } = require("../utils/safety");
+const { dispatchNotification } = require("../utils/notify");
 
 async function list(req, res, next) {
   try {
@@ -56,11 +57,14 @@ async function create(req, res, next) {
       approvedByNgoName: "",
       hubId: payload.hubId || "hub_kiet_gate",
       area: payload.area || req.user.area || "KIET Ghaziabad",
+      lat: Number(payload.lat || 28.7529),
+      lng: Number(payload.lng || 77.4988),
       name: String(payload.name || "").trim(),
       salt: String(payload.salt || "").trim(),
       brand: String(payload.brand || "").trim(),
       category: payload.category || "First Aid & OTC",
       quantity: String(payload.quantity || "1 Pack").trim(),
+      batchNumber: String(payload.batchNumber || "").trim(),
       expiry: payload.expiry || "N/A",
       isHighValue: Boolean(payload.isHighValue),
       isCriticalDisease: Boolean(payload.isCriticalDisease),
@@ -86,6 +90,15 @@ async function create(req, res, next) {
       time: new Date().toISOString().slice(0, 16).replace("T", " ")
     });
 
+    await dispatchNotification({
+      ngoId: created.ngoId,
+      role: "ngo",
+      channel: "push",
+      title: "New AI-Passed Donation in Queue",
+      message: `${created.donorName} uploaded ${created.name} (${created.quantity}) for verification.`,
+      url: "/dashboard.html"
+    });
+
     await recordAudit(req.user, "DONATION_SUBMITTED", "medicine", medId, `Submitted ${created.name}`);
     res.status(201).json({ ok: true, medicine: created.toJSON() });
   } catch (err) {
@@ -98,12 +111,11 @@ async function updateStatus(req, res, next) {
     const doc = await Medicine.findOne({ medId: req.params.id });
     if (!doc) return res.status(404).json({ ok: false, error: "Medicine listing not found." });
 
-    const { status, assignedEmployee, approvedByNgoId, approvedByNgoName } = req.body || {};
-    if (!["approved", "rejected", "pending_ngo", "reserved", "delivered"].includes(status)) {
+    const { status, assignedEmployee, approvedByNgoId, approvedByNgoName, pharmacistChecklist } = req.body || {};
+    if (!["approved", "rejected", "pending_ngo", "reserved", "delivered", "recalled"].includes(status)) {
       return res.status(400).json({ ok: false, error: "Invalid medicine status." });
     }
 
-    // NGO ownership enforcement (admin can review any; NGO can review own or unassigned queue)
     if (req.user.role === "ngo") {
       if (doc.ngoId && req.user.ngoId && doc.ngoId !== req.user.ngoId) {
         return res.status(403).json({ ok: false, error: "Forbidden: this donation belongs to another NGO queue." });
@@ -119,6 +131,14 @@ async function updateStatus(req, res, next) {
       doc.ngoName = doc.approvedByNgoName;
     }
 
+    if (pharmacistChecklist) {
+      doc.pharmacistChecklist = {
+        ...pharmacistChecklist,
+        reviewerName: req.user.name,
+        checkedAt: new Date().toISOString().slice(0, 16).replace("T", " ")
+      };
+    }
+
     doc.status = status;
     if (assignedEmployee !== undefined) doc.assignedEmployee = assignedEmployee;
     await doc.save();
@@ -126,6 +146,18 @@ async function updateStatus(req, res, next) {
     if (status === "approved" && doc.approvedByNgoId) {
       await Ngo.updateOne({ ngoId: doc.approvedByNgoId }, { $inc: { verifiedCount: 1 } });
     }
+
+    await dispatchNotification({
+      userId: doc.donorUserId,
+      role: "donor",
+      channel: "sms",
+      title: status === "approved" ? "Donation Approved & Live!" : `Donation ${status}`,
+      message:
+        status === "approved"
+          ? `${doc.name} verified by ${doc.approvedByNgoName || doc.ngoName} (Runner: ${doc.assignedEmployee || "Assigned"}).`
+          : `Status updated to ${status} for ${doc.name}.`,
+      url: "/dashboard.html"
+    });
 
     await recordAudit(req.user, `MEDICINE_${status.toUpperCase()}`, "medicine", doc.medId, doc.name);
     res.json({ ok: true, medicine: doc.toJSON() });

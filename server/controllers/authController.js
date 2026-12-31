@@ -65,6 +65,9 @@ async function login(req, res, next) {
     if (!userDoc) {
       return res.status(401).json({ ok: false, error: "Invalid email or password." });
     }
+    if (userDoc.status === "pending") {
+      return res.status(403).json({ ok: false, error: "This NGO application is pending approval by Admin Divyank." });
+    }
     if (userDoc.status !== "active") {
       return res.status(403).json({ ok: false, error: "This account is suspended. Contact Admin Divyank." });
     }

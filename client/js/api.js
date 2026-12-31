@@ -114,6 +114,18 @@
       list() {
         return request("/api/ngos");
       },
+      applyPartner(payload) {
+        return request("/api/ngos/apply", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+      },
+      addStaffRunner(staffName) {
+        return request("/api/ngos/staff", {
+          method: "POST",
+          body: JSON.stringify({ staffName })
+        });
+      },
       createVolunteerNeed(payload) {
         return request("/api/ngos/volunteers", {
           method: "POST",
@@ -159,9 +171,38 @@
         });
       }
     },
+    notifications: {
+      vapidKey() {
+        return request("/api/notifications/vapid-public-key");
+      },
+      subscribe(subscription) {
+        return request("/api/notifications/subscribe", {
+          method: "POST",
+          body: JSON.stringify(subscription)
+        });
+      },
+      listMy() {
+        return request("/api/notifications/my");
+      },
+      markAllRead() {
+        return request("/api/notifications/read-all", { method: "PATCH" });
+      }
+    },
     admin: {
       summary() {
         return request("/api/admin/summary");
+      },
+      setNgoApproval(ngoId, approvalStatus) {
+        return request(`/api/admin/ngos/${encodeURIComponent(ngoId)}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ approvalStatus })
+        });
+      },
+      recallBatch(payload) {
+        return request("/api/admin/recall", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
       },
       resetSeed() {
         return request("/api/admin/reset-seed", { method: "POST" });

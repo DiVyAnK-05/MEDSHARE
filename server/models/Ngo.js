@@ -14,6 +14,14 @@ const ngoSchema = new mongoose.Schema(
     weeklyLogins: { type: Number, default: 0 },
     lastActive: { type: String, default: "" },
     pitchNote: { type: String, default: "" },
+    darpanId: { type: String, default: "" },
+    pharmacistName: { type: String, default: "" },
+    pharmacistRegNo: { type: String, default: "" },
+    drugLicenseNo: { type: String, default: "" },
+    contactEmail: { type: String, default: "" },
+    contactPhone: { type: String, default: "" },
+    lat: { type: Number, default: 28.7529 },
+    lng: { type: Number, default: 77.4988 },
     approvalStatus: { type: String, enum: ["approved", "pending", "suspended"], default: "approved", index: true }
   },
   {

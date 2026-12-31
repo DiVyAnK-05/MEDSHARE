@@ -1,0 +1,16 @@
+{
+  "name": "MedShare — KIET Ghaziabad Community Medicine Redistribution",
+  "short_name": "MedShare",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#f7f9fb",
+  "theme_color": "#065f46",
+  "description": "AI-gated community medicine and care supply redistribution connecting KIET Ghaziabad households with verified NGOs.",
+  "icons": [
+    {
+      "src": "/images/hero-molecular.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

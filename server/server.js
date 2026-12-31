@@ -18,6 +18,7 @@ const requestRoutes = require("./routes/requestRoutes");
 const ngoRoutes = require("./routes/ngoRoutes");
 const communityRoutes = require("./routes/communityRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const notificationRoutes = require("./routes/notificationRoutes");
 
 function createApp() {
   const app = express();
@@ -69,6 +70,7 @@ function createApp() {
   app.use("/api/requests", requestRoutes);
   app.use("/api/ngos", ngoRoutes);
   app.use("/api/admin", adminRoutes);
+  app.use("/api/notifications", notificationRoutes);
   app.use("/api", communityRoutes);
 
   const clientDir = path.join(__dirname, "../client");

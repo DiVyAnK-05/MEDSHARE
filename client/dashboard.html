@@ -227,7 +227,7 @@
               }
             </div>
 
-            <div class="portal-grid-2">
+            <div class="portal-grid-2" id="donor-queries">
               <!-- Donor Query / Report Section -->
               <form id="donor-query-form" class="panel portal-accent-donor">
                 <span class="mono-label">Donor Support &amp; Query Desk</span>
@@ -384,26 +384,40 @@
             </div>
 
             <!-- Items Received & NGO Partner Delivery Table -->
-            <div class="panel portal-accent-receiver" style="margin-bottom:1.5rem;">
+            <div class="panel portal-accent-receiver" id="receiver-orders" style="margin-bottom:1.5rem;">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
                 <div>
-                  <span class="mono-label">Delivery Passes &amp; NGO Aid History</span>
+                  <span class="mono-label">Delivery Passes, OTP &amp; NGO Aid History</span>
                   <h2 style="margin:0.25rem 0 0;">Items Delivered &amp; Scheduled to ${esc(user.area)} (${myReqs.length})</h2>
                 </div>
                 <a href="browse.html" class="btn btn-primary btn-sm">+ Request Another Item</a>
               </div>
+              ${(() => {
+                const recalledReqs = myReqs.filter((r) => {
+                  const m = state.medicines.find((mm) => mm.id === r.medId);
+                  return m && m.status === "recalled";
+                });
+                return recalledReqs.length
+                  ? `<div style="margin-bottom:1rem;padding:0.9rem 1.1rem;border-radius:14px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:0.86rem;">
+                      <strong>⚠ URGENT BATCH RECALL NOTICE:</strong> Stop using <strong>${recalledReqs.map((r) => esc(r.medName)).join(", ")}</strong>. Your assigned NGO runner is collecting it for safe disposal.
+                    </div>`
+                  : "";
+              })()}
               ${
                 myReqs.length === 0
                   ? `<p style="color:var(--ink-muted);margin:0;">No requests yet. Visit <a href="browse.html" style="color:var(--blue-600);text-decoration:underline;">Browse Meds</a> to schedule a free time-slot!</p>`
                   : `<div class="table-wrap">
                       <table>
-                        <thead><tr><th>Medicine / Supply</th><th>NGO Helping Deliver</th><th>Time-Slot</th><th>Delivery Runner</th><th>Status &amp; Timing</th></tr></thead>
+                        <thead><tr><th>Medicine / Supply</th><th>NGO Helping Deliver</th><th>Time-Slot &amp; Handover OTP</th><th>Delivery Runner</th><th>Status &amp; Timing</th></tr></thead>
                         <tbody>
                           ${myReqs.map((r) => `
                             <tr>
                               <td><strong>${esc(r.medName)}</strong><br><span style="font-size:0.76rem;color:var(--ink-subtle);">${r.deliveryMode === "ngo_delivery" ? "NGO Doorstep Delivery" : "Hub Self-Pickup"}</span></td>
                               <td><span class="badge badge-blue">${esc(r.ngoName || "Pehchaan (Ghaziabad)")}</span></td>
-                              <td>🕒 ${esc(r.timeSlot)}</td>
+                              <td>
+                                <div>🕒 ${esc(r.timeSlot)}</div>
+                                ${r.handoverOtp && r.status !== "delivered" ? `<span class="badge badge-amber" style="margin-top:0.25rem;">🔐 OTP: <strong>${esc(r.handoverOtp)}</strong></span>` : ""}
+                              </td>
                               <td>${esc(r.assignedEmployee || "Assigning Runner")}</td>
                               <td>
                                 ${r.status === "delivered"
@@ -539,7 +553,8 @@
            ================================================================== */
         else if (user.role === "ngo") {
           const myNgoId = user.ngoId || "ngo_pehchaan";
-          const ngoProfile = MedShareData.NGOS.find((n) => n.id === myNgoId) || MedShareData.NGOS[0];
+          const allNgos = MedShareData.getNgos();
+          const ngoProfile = allNgos.find((n) => n.id === myNgoId) || allNgos[0];
           const runners = ngoProfile.employees || ["Field Runner 01"];
 
           const pendingAll = state.medicines.filter((m) => m.status === "pending_ngo");
@@ -576,7 +591,10 @@
                   </div>
                 </div>
               </div>
-              <span class="badge badge-green" style="font-size:0.84rem;padding:0.45rem 0.9rem;">✓ Active NGO Partner Operations</span>
+              <div style="display:flex;gap:0.55rem;flex-wrap:wrap;align-items:center;">
+                <span class="badge badge-green" style="font-size:0.84rem;padding:0.45rem 0.9rem;">✓ Active NGO Partner Operations</span>
+                <button type="button" id="ngo-export-csv-btn" class="btn btn-secondary btn-sm">⬇ Export CSV Report</button>
+              </div>
             </section>
 
             <div class="stats-strip" style="margin-bottom:1.65rem;">
@@ -587,15 +605,15 @@
             </div>
 
             <!-- 1. Pending Post-AI Verification Queue -->
-            <div class="panel portal-accent-ngo" style="margin-bottom:1.5rem;">
-              <span class="mono-label" style="color:var(--blue-600);">Step 1 • Post-AI Verification &amp; Runner Assignment</span>
+            <div class="panel portal-accent-ngo" id="ngo-queue" style="margin-bottom:1.5rem;">
+              <span class="mono-label" style="color:var(--blue-600);">Step 1 • Pharmacist Inspection Checklist &amp; Runner Assignment</span>
               <h2 style="margin:0.3rem 0 1rem;">Incoming AI-Passed Donations (${pendingToReview.length})</h2>
               ${
                 pendingToReview.length === 0
-                  ? `<p style="color:var(--ink-muted);margin:0;">All AI-verified donations in your hub queue are approved! New donations from <a href="donate.html" style="color:var(--blue-600);text-decoration:underline;">Donate Page</a> will appear here.</p>`
+                  ? `<p style="color:var(--ink-muted);margin:0;">All AI-verified donations in your hub queue are approved! New donations submitted by donors will appear here automatically.</p>`
                   : `<div class="table-wrap">
                       <table>
-                        <thead><tr><th>Item &amp; AI Score</th><th>Donor</th><th>Assign Runner / Hub</th><th>Pricing</th><th>NGO Action</th></tr></thead>
+                        <thead><tr><th>Item &amp; AI Score</th><th>Donor</th><th>Pharmacist Checklist &amp; Runner</th><th>Pricing</th><th>NGO Action</th></tr></thead>
                         <tbody>
                           ${pendingToReview.map((m) => `
                             <tr>
@@ -604,10 +622,13 @@
                                 <span style="font-size:0.78rem;color:var(--ink-subtle);">${esc(m.quantity)} • ${m.expiry === "N/A" ? "Care Supply" : "Exp " + esc(m.expiry)}</span><br>
                                 <button class="btn btn-secondary btn-sm inspect-ai-btn" data-id="${m.id}" style="margin-top:0.35rem;padding:0.25rem 0.65rem;">✦ AI Report (${m.aiReport?.confidence || 95}%)</button>
                               </td>
-                              <td><strong>${esc(m.donorName)}</strong><br><span style="font-size:0.76rem;color:var(--ink-subtle);">${esc(m.area)} • ${esc(m.donorPhone)}</span></td>
+                              <td><strong>${esc(m.donorName)}</strong><br><span style="font-size:0.76rem;color:var(--ink-subtle);">${esc(m.area)} • ${esc(m.donorPhone || "On File")}</span></td>
                               <td>
                                 <span class="badge ${m.handoverMode === "donor_dropoff" ? "badge-blue" : "badge-amber"}">${m.handoverMode === "donor_dropoff" ? "Donor Drop-off" : "NGO Pickup"}</span>
-                                <div style="font-size:0.75rem;margin:0.25rem 0;color:var(--ink-muted);">${esc(m.pickupWindow)}</div>
+                                <div style="display:grid;gap:0.22rem;margin:0.35rem 0;font-size:0.74rem;color:var(--ink-muted);">
+                                  <label><input type="checkbox" class="ngo-chk-seal" data-id="${m.id}" checked> Pack sealed &amp; intact</label>
+                                  <label><input type="checkbox" class="ngo-chk-exp" data-id="${m.id}" checked> Expiry &amp; storage OK</label>
+                                </div>
                                 <select class="select runner-select" data-id="${m.id}" style="padding:0.3rem 0.5rem;font-size:0.78rem;">
                                   ${runners.map((rn) => `<option value="${esc(rn)}">${esc(rn)}</option>`).join("")}
                                 </select>
@@ -627,22 +648,34 @@
               }
             </div>
 
-            <!-- 2. Orders, Runner Assigned Check & On-Time Tracking -->
-            <div class="panel portal-accent-ngo" style="margin-bottom:1.5rem;">
-              <span class="mono-label">Step 2 • Delivery Guy Assignment &amp; On-Time SLA Tracking</span>
-              <h2 style="margin:0.3rem 0 1rem;">Active &amp; Completed Orders (${ngoOrders.length})</h2>
+            <!-- 2. Orders, Runner Assigned Check, Handover OTP & On-Time Tracking -->
+            <div class="panel portal-accent-ngo" id="ngo-orders" style="margin-bottom:1.5rem;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+                <div>
+                  <span class="mono-label">Step 2 • Runner Assignment, Handover OTP &amp; SLA Tracking</span>
+                  <h2 style="margin:0.3rem 0 0;">Active &amp; Completed Orders (${ngoOrders.length})</h2>
+                </div>
+                <form id="ngo-add-runner-form" style="display:flex;gap:0.4rem;align-items:center;">
+                  <input type="text" id="ngo-new-runner-name" class="input" placeholder="Add runner / pharmacist..." style="padding:0.4rem 0.7rem;font-size:0.8rem;max-width:210px;">
+                  <button type="submit" class="btn btn-secondary btn-sm">+ Add Staff</button>
+                </form>
+              </div>
               ${
                 ngoOrders.length === 0
                   ? `<p style="color:var(--ink-muted);margin:0;">No receiver orders routed to ${esc(ngoProfile.name)} yet. Orders booked on hubs linked to your NGO appear here.</p>`
                   : `<div class="table-wrap">
                       <table>
-                        <thead><tr><th>Item &amp; Receiver</th><th>Slot</th><th>Delivery Guy Assigned?</th><th>On-Time Status</th><th>Update Delivery</th></tr></thead>
+                        <thead><tr><th>Item &amp; Receiver</th><th>Slot</th><th>Delivery Guy Assigned?</th><th>On-Time Status</th><th>Verify OTP &amp; Complete</th></tr></thead>
                         <tbody>
                           ${ngoOrders.map((r) => {
                             const hasRunner = r.assignedEmployee && r.assignedEmployee !== "Unassigned";
                             return `
                               <tr>
-                                <td><strong>${esc(r.medName)}</strong><br><span style="font-size:0.76rem;color:var(--ink-subtle);">${esc(r.receiverName)} • ${esc(r.receiverArea)}</span></td>
+                                <td>
+                                  <strong>${esc(r.medName)}</strong><br>
+                                  <span style="font-size:0.76rem;color:var(--ink-subtle);">${esc(r.receiverName)} • ${esc(r.receiverArea)}</span>
+                                  ${r.prescriptionImg ? `<br><span class="badge badge-blue" style="margin-top:0.2rem;font-size:0.68rem;">📄 Rx Uploaded</span>` : ""}
+                                </td>
                                 <td><span class="badge badge-blue">🕒 ${esc(r.timeSlot)}</span></td>
                                 <td>
                                   <span class="badge ${hasRunner ? "badge-green" : "badge-red"}">${hasRunner ? "✓ Assigned: " + esc(r.assignedEmployee) : "⚠ Not Assigned"}</span>
@@ -653,14 +686,17 @@
                                 </td>
                                 <td>
                                   ${r.status === "delivered"
-                                    ? `<span class="badge ${r.onTime === false ? "badge-amber" : "badge-green"}">${r.onTime === false ? "⚠ Delivered Late" : "✓ Delivered On Time"}</span>`
+                                    ? `<span class="badge ${r.onTime === false ? "badge-amber" : "badge-green"}">${r.onTime === false ? "⚠ Delivered Late" : "✓ Delivered On Time"} ${r.otpVerified ? "• OTP ✓" : ""}</span>`
                                     : `<span class="badge badge-blue">In Progress</span>`}
                                 </td>
                                 <td>
-                                  <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
-                                    <button class="btn btn-success btn-sm mark-ontime-btn" data-id="${r.id}">✓ On Time</button>
-                                    <button class="btn btn-secondary btn-sm mark-late-btn" data-id="${r.id}">Delayed</button>
-                                  </div>
+                                  ${r.status === "delivered"
+                                    ? `<span class="mono-label" style="color:var(--green-600);">Handover Closed</span>`
+                                    : `<div style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center;">
+                                        <input type="text" class="input order-otp-input" data-id="${r.id}" maxlength="4" placeholder="4-digit OTP" style="width:92px;padding:0.3rem 0.45rem;font-size:0.76rem;">
+                                        <button class="btn btn-success btn-sm mark-ontime-btn" data-id="${r.id}">✓ On Time</button>
+                                        <button class="btn btn-secondary btn-sm mark-late-btn" data-id="${r.id}">Delayed</button>
+                                      </div>`}
                                 </td>
                               </tr>
                             `;
@@ -671,7 +707,7 @@
               }
             </div>
 
-            <div class="portal-grid-2" style="margin-bottom:1.5rem;">
+            <div class="portal-grid-2" id="ngo-queries" style="margin-bottom:1.5rem;">
               <!-- 3. Donor & Receiver Queries / Problems -->
               <div class="panel portal-accent-ngo">
                 <span class="mono-label">Donor &amp; Receiver Queries</span>
@@ -700,7 +736,7 @@
               </div>
 
               <!-- 4. Financial Donations & Thank-You Feedback -->
-              <div class="panel portal-accent-ngo">
+              <div class="panel portal-accent-ngo" id="ngo-funds">
                 <span class="mono-label">Financial Support Gratitude</span>
                 <h2 style="margin:0.3rem 0 0.85rem;font-size:1.25rem;">Money Donated by Users — Send Thank-You Feedback</h2>
                 <div style="display:grid;gap:0.8rem;max-height:360px;overflow-y:auto;">
@@ -725,8 +761,8 @@
 
             <div class="portal-grid-2">
               <!-- 5. Post Volunteer Needs & Urgent Calls -->
-              <form id="ngo-vol-form" class="panel portal-accent-ngo">
-                <span class="mono-label">Community Mobilization</span>
+              <form id="ngo-vol-form" class="panel portal-accent-ngo" style="scroll-margin-top:90px;">
+                <span class="mono-label" id="ngo-volunteers">Community Mobilization</span>
                 <h2 style="margin:0.3rem 0 0.85rem;font-size:1.25rem;">Post Volunteer Calls or Urgent Supply Needs</h2>
                 <div class="form-grid">
                   <div class="form-group">
@@ -765,8 +801,8 @@
               </form>
 
               <!-- 6. NGO Feedback / Report Problem to Admin -->
-              <form id="ngo-admin-feedback-form" class="panel portal-accent-ngo">
-                <span class="mono-label">Direct Line to Platform Admin (Divyank)</span>
+              <form id="ngo-admin-feedback-form" class="panel portal-accent-ngo" style="scroll-margin-top:90px;">
+                <span class="mono-label" id="ngo-admin-line">Direct Line to Platform Admin (Divyank)</span>
                 <h2 style="margin:0.3rem 0 0.85rem;font-size:1.25rem;">Send Suggestions or Report Problems to Admin</h2>
                 <div class="form-grid" style="grid-template-columns:1fr;">
                   <div class="form-group">
@@ -793,6 +829,12 @@
 
           root.querySelectorAll(".approve-med-btn").forEach((b) => {
             b.addEventListener("click", async () => {
+              const sealOk = root.querySelector(`.ngo-chk-seal[data-id="${b.dataset.id}"]`)?.checked ?? true;
+              const expOk = root.querySelector(`.ngo-chk-exp[data-id="${b.dataset.id}"]`)?.checked ?? true;
+              if (!sealOk || !expOk) {
+                MedShareUI.toast("Complete the Pharmacist inspection checklist before approving.", "error");
+                return;
+              }
               const sel = root.querySelector(`.runner-select[data-id="${b.dataset.id}"]`);
               const runner = sel ? sel.value : runners[0];
               try {
@@ -801,7 +843,8 @@
                   approvedByNgoId: myNgoId,
                   approvedByNgoName: ngoProfile.name,
                   ngoId: myNgoId,
-                  ngoName: ngoProfile.name
+                  ngoName: ngoProfile.name,
+                  pharmacistChecklist: { sealIntact: sealOk, expiryVerified: expOk }
                 });
                 MedShareUI.mountHeader();
                 renderPortal();
@@ -811,6 +854,36 @@
               }
             });
           });
+
+          const addRunnerForm = document.getElementById("ngo-add-runner-form");
+          if (addRunnerForm) {
+            addRunnerForm.addEventListener("submit", async (e) => {
+              e.preventDefault();
+              const inp = document.getElementById("ngo-new-runner-name");
+              if (!inp.value.trim()) return;
+              try {
+                await MedShareData.addNgoStaff(inp.value.trim());
+                renderPortal();
+                MedShareUI.toast("Added new runner/pharmacist to your NGO roster!", "success");
+              } catch (err) {
+                MedShareUI.toast(err.message || "Could not add staff.", "error");
+              }
+            });
+          }
+
+          const exportBtn = document.getElementById("ngo-export-csv-btn");
+          if (exportBtn) {
+            exportBtn.addEventListener("click", () => {
+              const rows = [["OrderID", "Item", "Receiver", "Slot", "Runner", "Status", "OnTime"]]
+                .concat(ngoOrders.map((r) => [r.id, r.medName, r.receiverName, r.timeSlot, r.assignedEmployee || "", r.status, r.onTime === false ? "Delayed" : "OnTime"]));
+              const csv = rows.map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+              const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = `medshare-${myNgoId}-report.csv`;
+              a.click();
+            });
+          }
 
           root.querySelectorAll(".reject-med-btn").forEach((b) => {
             b.addEventListener("click", async () => {
@@ -836,17 +909,27 @@
 
           root.querySelectorAll(".mark-ontime-btn").forEach((b) => {
             b.addEventListener("click", async () => {
-              await MedShareData.updateRequestStatus(b.dataset.id, "delivered", undefined, true);
-              renderPortal();
-              MedShareUI.toast("Marked delivered ON TIME ✓", "success");
+              const otpInp = root.querySelector(`.order-otp-input[data-id="${b.dataset.id}"]`);
+              try {
+                await MedShareData.updateRequestStatus(b.dataset.id, "delivered", undefined, true, otpInp ? otpInp.value.trim() : "");
+                renderPortal();
+                MedShareUI.toast("Marked delivered ON TIME ✓", "success");
+              } catch (err) {
+                MedShareUI.toast(err.message || "Could not update order.", "error");
+              }
             });
           });
 
           root.querySelectorAll(".mark-late-btn").forEach((b) => {
             b.addEventListener("click", async () => {
-              await MedShareData.updateRequestStatus(b.dataset.id, "delivered", undefined, false);
-              renderPortal();
-              MedShareUI.toast("Marked delivered (Delayed) for SLA tracking.", "info");
+              const otpInp = root.querySelector(`.order-otp-input[data-id="${b.dataset.id}"]`);
+              try {
+                await MedShareData.updateRequestStatus(b.dataset.id, "delivered", undefined, false, otpInp ? otpInp.value.trim() : "");
+                renderPortal();
+                MedShareUI.toast("Marked delivered (Delayed) for SLA tracking.", "info");
+              } catch (err) {
+                MedShareUI.toast(err.message || "Could not update order.", "error");
+              }
             });
           });
 
@@ -953,13 +1036,15 @@
           const activeTally = tallies[adminPeriod];
 
           // NGO Performance Leaderboard combining live activity + baseline
+          const allNgosAdmin = MedShareData.getNgos();
+          const pendingNgos = allNgosAdmin.filter((n) => n.approvalStatus === "pending");
           const ngoAct = state.ngoActivity || {};
-          const ngoPerf = MedShareData.NGOS.map((n) => {
+          const ngoPerf = allNgosAdmin.map((n) => {
             const liveMeds = state.medicines.filter((m) => (HUB_TO_NGO[m.hubId] || "ngo_pehchaan") === n.id).length;
             const liveReqs = state.requests.filter((r) => (r.ngoId || "ngo_pehchaan") === n.id);
             const liveDeliv = liveReqs.filter((r) => r.status === "delivered").length;
             const logins = (ngoAct[n.id]?.logins ?? n.weeklyLogins) || n.weeklyLogins;
-            const totalDeliveredScore = n.deliveredMonthly + liveDeliv;
+            const totalDeliveredScore = (n.deliveredMonthly || 0) + liveDeliv;
             const score = totalDeliveredScore + logins * 3 + liveMeds * 5;
             return { ...n, liveMeds, liveDeliv, totalDeliveredScore, logins, score };
           }).sort((a, b) => b.score - a.score);
@@ -970,7 +1055,7 @@
           const helpAndEscalationTickets = tickets.filter((t) => t.fromRole !== "ngo");
 
           root.innerHTML = `
-            <section class="portal-hero theme-admin">
+            <section class="portal-hero theme-admin" id="admin-overview">
               <div style="display:flex;align-items:center;gap:1.15rem;flex-wrap:wrap;">
                 <div class="portal-avatar-lg" style="background:rgba(190,242,100,0.16);border-color:#bef264;color:#bef264;">DT</div>
                 <div>
@@ -983,7 +1068,7 @@
                 </div>
               </div>
               <div style="display:flex;gap:0.55rem;flex-wrap:wrap;align-items:center;">
-                <span class="badge" style="background:rgba(16,185,129,0.2);color:#4ade80;border:1px solid #10b981;">● System Smooth • All Modules Healthy</span>
+                <span class="badge" style="background:rgba(16,185,129,0.2);color:#4ade80;border:1px solid #10b981;">● System Smooth • ${MedShareData.isBackendOnline() ? "MongoDB Live" : "Local Mode"}</span>
                 <button id="reset-demo-btn" class="btn btn-danger btn-sm">Reset Demo Data</button>
               </div>
             </section>
@@ -995,16 +1080,43 @@
                 <span class="badge badge-green">Active (${passPct}% Pass)</span>
               </div>
               <div class="panel" style="padding:0.9rem 1.1rem;display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:0.84rem;font-weight:700;">Partner NGOs Online</span>
-                <span class="badge badge-blue">4 / 4 Synced</span>
+                <span style="font-size:0.84rem;font-weight:700;">Partner NGOs Active</span>
+                <span class="badge badge-blue">${allNgosAdmin.filter((n) => n.approvalStatus !== "pending").length} Synced • ${pendingNgos.length} Pending</span>
               </div>
               <div class="panel" style="padding:0.9rem 1.1rem;display:flex;justify-content:space-between;align-items:center;">
                 <span style="font-size:0.84rem;font-weight:700;">Open Help / Bug Tickets</span>
                 <span class="badge ${tickets.filter((t) => t.status !== "resolved").length > 0 ? "badge-amber" : "badge-green"}">${tickets.filter((t) => t.status !== "resolved").length} Open</span>
               </div>
               <div class="panel" style="padding:0.9rem 1.1rem;display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:0.84rem;font-weight:700;">NGO Feedback Queue</span>
-                <span class="badge badge-blue">${ngoFeedbackTickets.length} Logged</span>
+                <span style="font-size:0.84rem;font-weight:700;">Notifications / SMS Log</span>
+                <span class="badge badge-blue">${(state.notifications || []).length} Sent</span>
+              </div>
+            </div>
+
+            <!-- Pending NGO Partner Applications -->
+            <div class="panel" id="admin-ngo-apps" style="margin-bottom:1.5rem;">
+              <span class="mono-label" style="color:#bef264;">NGO Onboarding &amp; Pharmacist Verification</span>
+              <h2 style="margin:0.25rem 0 1rem;">Partner NGO Applications &amp; Status (${allNgosAdmin.length})</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>NGO Name</th><th>Darpan / Pharmacist Reg</th><th>Service Zone</th><th>Status</th><th>Admin Control</th></tr></thead>
+                  <tbody>
+                    ${allNgosAdmin.map((n) => `
+                      <tr>
+                        <td><strong>${esc(n.name)}</strong><br><span style="font-size:0.75rem;color:#94a3b8;">${esc(n.contactEmail || n.role)}</span></td>
+                        <td><span style="font-size:0.78rem;">Darpan: ${esc(n.darpanId || "Verified Pilot")}<br>Pharmacist: ${esc(n.pharmacistName || "On Staff")} (${esc(n.pharmacistRegNo || "Verified")})</span></td>
+                        <td>${esc(n.area)}</td>
+                        <td><span class="badge ${n.approvalStatus === "pending" ? "badge-amber" : n.approvalStatus === "suspended" ? "badge-red" : "badge-green"}">${esc(n.approvalStatus || "approved")}</span></td>
+                        <td>
+                          <div style="display:flex;gap:0.35rem;flex-wrap:wrap;">
+                            ${n.approvalStatus !== "approved" ? `<button class="btn btn-success btn-sm admin-ngo-status-btn" data-ngo="${n.id}" data-status="approved">Approve Active</button>` : ""}
+                            ${n.approvalStatus !== "suspended" ? `<button class="btn btn-danger btn-sm admin-ngo-status-btn" data-ngo="${n.id}" data-status="suspended">Suspend</button>` : ""}
+                          </div>
+                        </td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
               </div>
             </div>
 
@@ -1055,7 +1167,7 @@
             </div>
 
             <!-- NGO Performance & Frequency Comparison Table -->
-            <div class="panel" style="margin-bottom:1.5rem;">
+            <div class="panel" id="admin-sla" style="margin-bottom:1.5rem;">
               <span class="mono-label">NGO Operations Audit</span>
               <h2 style="margin:0.25rem 0 1rem;">Partner NGO Activity, Listings &amp; Frequency</h2>
               <div class="table-wrap">
@@ -1077,7 +1189,7 @@
               </div>
             </div>
 
-            <div class="portal-grid-2" style="margin-bottom:1.5rem;">
+            <div class="portal-grid-2" id="admin-tickets" style="margin-bottom:1.5rem;">
               <!-- Help Center, Bugs, Fraud & NGO Misconduct Reports -->
               <div class="panel">
                 <span class="mono-label" style="color:#f87171;">User Help, Bug &amp; NGO Escalations</span>
@@ -1127,10 +1239,29 @@
               </div>
             </div>
 
-            <!-- AI Verification Telemetry Logs -->
-            <div class="panel">
-              <span class="mono-label">AI Gate Audit Trail</span>
-              <h2 style="margin:0.25rem 0 1rem;">AI Pre-Verification Logs (Pass &amp; Blocked)</h2>
+            <!-- Urgent Batch Recall Desk -->
+            <form id="admin-recall-form" class="panel" style="margin-bottom:1.5rem;border-color:#7f1d1d;">
+              <span class="mono-label" id="admin-recall" style="color:#f87171;">Safety Recall &amp; Quarantine</span>
+              <h2 style="margin:0.25rem 0 0.85rem;">Issue Batch Recall (Alerts Every Receiver &amp; NGO via SMS/Push)</h2>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="recall-med-select">Select Medicine Listing *</label>
+                  <select id="recall-med-select" class="select">
+                    ${state.medicines.map((m) => `<option value="${m.id}">${esc(m.name)} (${m.id} • ${m.status})</option>`).join("")}
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="recall-reason">Recall Reason *</label>
+                  <input type="text" id="recall-reason" class="input" placeholder="e.g., Manufacturer recall or seal concern" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-danger btn-sm" style="margin-top:0.85rem;">⚠ Issue Immediate Recall &amp; Alert Receivers</button>
+            </form>
+
+            <!-- AI Verification Telemetry & Notification Logs -->
+            <div class="panel" id="admin-audit">
+              <span class="mono-label">AI Gate &amp; Platform Audit Trail</span>
+              <h2 style="margin:0.25rem 0 1rem;">AI Pre-Verification Logs &amp; SMS/Push Audit</h2>
               <div class="table-wrap">
                 <table>
                   <thead><tr><th>Item</th><th>Gate Result</th><th>Confidence</th><th>Reason / Summary</th><th>Time</th></tr></thead>
@@ -1156,6 +1287,35 @@
               renderPortal();
             });
           });
+
+          root.querySelectorAll(".admin-ngo-status-btn").forEach((b) => {
+            b.addEventListener("click", async () => {
+              try {
+                await MedShareData.setNgoApproval(b.dataset.ngo, b.dataset.status);
+                renderPortal();
+                MedShareUI.toast(`NGO status updated to ${b.dataset.status}!`, "success");
+              } catch (err) {
+                MedShareUI.toast(err.message || "Could not update NGO.", "error");
+              }
+            });
+          });
+
+          const recallForm = document.getElementById("admin-recall-form");
+          if (recallForm) {
+            recallForm.addEventListener("submit", async (e) => {
+              e.preventDefault();
+              try {
+                const res = await MedShareData.recallBatch({
+                  medId: document.getElementById("recall-med-select").value,
+                  reason: document.getElementById("recall-reason").value.trim()
+                });
+                renderPortal();
+                MedShareUI.toast(res.message || "Recall issued and alerts dispatched!", "success");
+              } catch (err) {
+                MedShareUI.toast(err.message || "Recall failed.", "error");
+              }
+            });
+          }
 
           root.querySelectorAll(".admin-resolve-btn").forEach((b) => {
             b.addEventListener("click", async () => {

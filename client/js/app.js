@@ -79,11 +79,80 @@
     `;
   }
 
+  function getRoleNavConfig(user) {
+    if (!user) {
+      return {
+        homeHref: "index.html",
+        pillText: "KIET PILOT",
+        links: [
+          { href: "index.html", label: "Home" },
+          { href: "browse.html", label: "Browse Meds" },
+          { href: "donate.html", label: "Donate" },
+          { href: "about.html", label: "How It Works" },
+          { href: "partners.html", label: "NGOs & Support" },
+          { href: "help.html", label: "Help & Report" }
+        ]
+      };
+    }
+    if (user.role === "ngo") {
+      return {
+        homeHref: "dashboard.html",
+        pillText: "NGO OPS",
+        links: [
+          { href: "dashboard.html#ngo-queue", label: "AI Queue" },
+          { href: "dashboard.html#ngo-orders", label: "Deliveries & OTP" },
+          { href: "dashboard.html#ngo-queries", label: "Queries" },
+          { href: "dashboard.html#ngo-volunteers", label: "Volunteers" },
+          { href: "dashboard.html#ngo-funds", label: "Funds" },
+          { href: "dashboard.html#ngo-admin-line", label: "Admin Desk" }
+        ]
+      };
+    }
+    if (user.role === "admin") {
+      return {
+        homeHref: "dashboard.html",
+        pillText: "ADMIN HQ",
+        links: [
+          { href: "dashboard.html#admin-overview", label: "Command Overview" },
+          { href: "dashboard.html#admin-ngo-apps", label: "NGO Approvals" },
+          { href: "dashboard.html#admin-sla", label: "NGO SLA" },
+          { href: "dashboard.html#admin-tickets", label: "Escalations" },
+          { href: "dashboard.html#admin-recall", label: "Batch Recall" },
+          { href: "dashboard.html#admin-audit", label: "Audit Log" }
+        ]
+      };
+    }
+    if (user.role === "receiver") {
+      return {
+        homeHref: "dashboard.html",
+        pillText: "RECEIVER HUB",
+        links: [
+          { href: "dashboard.html", label: "My Dashboard" },
+          { href: "browse.html", label: "Find Medicines" },
+          { href: "dashboard.html#receiver-orders", label: "Orders & OTP" },
+          { href: "donate.html", label: "Donate Back" },
+          { href: "help.html", label: "Report Issue" }
+        ]
+      };
+    }
+    return {
+      homeHref: "dashboard.html",
+      pillText: "DONOR HUB",
+      links: [
+        { href: "dashboard.html", label: "My Dashboard" },
+        { href: "donate.html", label: "+ Donate Items" },
+        { href: "dashboard.html#donor-queries", label: "Track & Queries" },
+        { href: "help.html", label: "Help & Escalate" }
+      ]
+    };
+  }
+
   function mountHeader() {
     const header = document.getElementById("site-header");
     if (!header) return;
     const page = getCurrentPage();
     const user = global.MedShareData.getCurrentUser();
+    const state = global.MedShareData.loadState();
     const pendingCount = global.MedShareData.getAllMedicines().filter((m) => {
       if (m.status !== "pending_ngo") return false;
       if (user && user.role === "ngo" && user.ngoId) {
@@ -92,24 +161,54 @@
       return true;
     }).length;
 
-    const links = [
-      { href: "index.html", label: "Home" },
-      { href: "browse.html", label: "Browse Meds" },
-      { href: "donate.html", label: "Donate" },
-      { href: "about.html", label: "How It Works" },
-      { href: "partners.html", label: "NGOs & Support" },
-      { href: "help.html", label: "Help & Report" }
-    ];
+    const notifications = state.notifications || [];
+    const unreadCount = user ? notifications.filter((n) => !n.read).length : 0;
 
-    const navLinksHtml = links
-      .map(
-        (l) =>
-          `<li><a href="${l.href}" class="${page === l.href ? "active" : ""}">${l.label}</a></li>`
-      )
+    const navConfig = getRoleNavConfig(user);
+    const navLinksHtml = navConfig.links
+      .map((l) => {
+        const isCurrent = l.href === page || (l.href.includes("#") && page === l.href.split("#")[0] && window.location.hash === "#" + l.href.split("#")[1]);
+        return `<li><a href="${l.href}" class="${isCurrent ? "active" : ""}">${l.label}</a></li>`;
+      })
       .join("");
+
+    const notifHtml = user
+      ? `
+        <div class="nav-notif-wrap">
+          <button type="button" class="nav-notif-btn" id="nav-notif-btn" title="Notifications &amp; SMS/Push Alerts">
+            🔔${unreadCount > 0 ? `<span class="nav-notif-count">${unreadCount}</span>` : ""}
+          </button>
+          <div class="nav-notif-popover" id="nav-notif-popover">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;padding-bottom:0.6rem;border-bottom:1px solid var(--border);">
+              <strong style="font-size:0.86rem;">Alerts &amp; Updates</strong>
+              <div style="display:flex;gap:0.35rem;">
+                <button type="button" id="enable-push-btn" class="btn btn-secondary btn-sm" style="padding:0.25rem 0.55rem;font-size:0.7rem;">📲 Pop-ups</button>
+                <button type="button" id="mark-notifs-read-btn" class="btn btn-ghost btn-sm" style="padding:0.25rem 0.5rem;font-size:0.7rem;">Mark Read</button>
+              </div>
+            </div>
+            <div style="display:grid;gap:0.5rem;max-height:280px;overflow-y:auto;margin-top:0.6rem;">
+              ${
+                notifications.length
+                  ? notifications.slice(0, 10).map((n) => `
+                      <div style="padding:0.55rem 0.65rem;border-radius:10px;background:${n.read ? "var(--bg-page)" : "#ecfdf5"};border:1px solid var(--border);font-size:0.78rem;">
+                        <div style="display:flex;justify-content:space-between;gap:0.4rem;">
+                          <strong>${String(n.title || "").replace(/</g, "&lt;")}</strong>
+                          <span class="mono-label" style="font-size:0.64rem;">${n.channel}</span>
+                        </div>
+                        <div style="color:var(--ink-muted);margin-top:0.2rem;">${String(n.message || "").replace(/</g, "&lt;")}</div>
+                      </div>
+                    `).join("")
+                  : `<div style="font-size:0.8rem;color:var(--ink-muted);padding:0.6rem 0;">No alerts yet.</div>`
+              }
+            </div>
+          </div>
+        </div>
+      `
+      : "";
 
     const userHtml = user
       ? `
+        ${notifHtml}
         <a href="dashboard.html" class="nav-user-chip" title="Open ${user.role.toUpperCase()} Portal">
           <span class="nav-avatar">${user.name.slice(0, 2).toUpperCase()}</span>
           <span class="nav-chip-label">${user.name.split(" ")[0]} (${user.role.toUpperCase()})</span>
@@ -124,10 +223,10 @@
 
     header.innerHTML = `
       <div class="container nav-inner">
-        <a href="index.html" class="brand">
+        <a href="${navConfig.homeHref}" class="brand">
           <span>MEDSHARE</span>
           <span class="brand-dot"></span>
-          <span class="brand-pill">KIET PILOT</span>
+          <span class="brand-pill">${navConfig.pillText}</span>
         </a>
         <ul class="nav-links" id="nav-links">${navLinksHtml}</ul>
         <div class="nav-actions">
@@ -150,6 +249,35 @@
       document.addEventListener("click", (e) => {
         if (!header.contains(e.target)) list.classList.remove("open");
       });
+    }
+
+    const notifBtn = document.getElementById("nav-notif-btn");
+    const notifPop = document.getElementById("nav-notif-popover");
+    if (notifBtn && notifPop) {
+      notifBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        notifPop.classList.toggle("open");
+      });
+      document.addEventListener("click", (e) => {
+        if (!notifPop.contains(e.target) && e.target !== notifBtn) {
+          notifPop.classList.remove("open");
+        }
+      });
+      const pushBtn = document.getElementById("enable-push-btn");
+      if (pushBtn) {
+        pushBtn.addEventListener("click", async () => {
+          const r = await global.MedShareData.enableBrowserPush();
+          if (r.ok) toast("Phone/browser pop-up notifications enabled!", "success");
+          else toast(r.error || "Could not enable push alerts.", "error");
+        });
+      }
+      const readBtn = document.getElementById("mark-notifs-read-btn");
+      if (readBtn) {
+        readBtn.addEventListener("click", async () => {
+          await global.MedShareData.markNotificationsRead();
+          mountHeader();
+        });
+      }
     }
 
     const logoutBtn = document.getElementById("nav-logout-btn");
@@ -231,7 +359,7 @@
       <div class="chat-header">
         <div>
           <div style="font-weight:700;font-size:0.95rem;">MediBot AI Assistant</div>
-          <div style="font-size:0.72rem;color:#9ca3af;">Live Inventory • NGO Funds • AI OCR Rules</div>
+          <div style="font-size:0.7rem;color:#9ca3af;">Info Helper Only (Not Medical Advice)</div>
         </div>
         <div style="display:flex;align-items:center;gap:0.45rem;">
           <button id="ai-key-toggle" title="Optional Gemini API Key" style="background:rgba(255,255,255,0.12);border:none;color:#bef264;font-size:0.7rem;font-weight:700;padding:0.25rem 0.55rem;border-radius:999px;cursor:pointer;">⚙ AI Key</button>
@@ -246,7 +374,7 @@
       </div>
       <div class="chat-messages" id="chat-messages">
         <div class="chat-msg bot">
-          Namaste! I'm <strong>MediBot AI</strong>. Ask me anything about live medicines, donating money to NGOs, donating blankets/BP meters/contraceptives, AI OCR expiry rules, or KIET hubs.
+          Namaste! I'm <strong>MediBot AI</strong>. Ask me anything about live medicines, donating money to NGOs, donating blankets/BP meters/contraceptives, AI OCR expiry rules, or KIET hubs. <br><span style="font-size:0.74rem;color:#64748b;">Note: MediBot provides platform info only, not medical or dosing advice.</span>
         </div>
       </div>
       <div class="chat-quick-prompts">
@@ -344,6 +472,16 @@
     els.forEach((el) => io.observe(el));
   }
 
+  function haversineKm(lat1, lng1, lat2, lng2) {
+    const R = 6371;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLng = ((lng2 - lng1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
   function renderMap(containerId) {
     const container = document.getElementById(containerId);
     if (!container) return;
@@ -352,6 +490,8 @@
     const liveMeds = global.MedShareData.getLiveMedicines();
     let activeFilter = "all";
     let selectedHubId = hubs[0].id;
+    let userLocation = null;
+    let leafletMap = null;
 
     function getPinColor(type) {
       if (type === "ngo") return "#059669";
@@ -360,10 +500,39 @@
       return "#111827";
     }
 
+    function distanceLabel(hub) {
+      if (!userLocation || !hub.lat || !hub.lng) return hub.distance;
+      const km = haversineKm(userLocation.lat, userLocation.lng, hub.lat, hub.lng);
+      return `${km.toFixed(1)} km from you`;
+    }
+
     function draw() {
-      const visibleHubs = hubs.filter((h) => activeFilter === "all" || h.type === activeFilter);
+      let visibleHubs = hubs.filter((h) => activeFilter === "all" || h.type === activeFilter);
+      if (userLocation) {
+        visibleHubs = [...visibleHubs].sort(
+          (a, b) =>
+            haversineKm(userLocation.lat, userLocation.lng, a.lat || 28.75, a.lng || 77.49) -
+            haversineKm(userLocation.lat, userLocation.lng, b.lat || 28.75, b.lng || 77.49)
+        );
+      }
       const selectedHub = hubs.find((h) => h.id === selectedHubId) || visibleHubs[0] || hubs[0];
       const medsAtHub = liveMeds.filter((m) => m.hubId === selectedHub.id);
+      const useLeaflet = typeof global.L !== "undefined";
+
+      const hubListHtml = visibleHubs
+        .map((h) => {
+          const count = liveMeds.filter((m) => m.hubId === h.id).length;
+          return `
+            <div class="map-hub-item ${h.id === selectedHub.id ? "active" : ""}" data-hub="${h.id}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;">
+                <strong style="font-size:0.88rem;">${h.name}</strong>
+                <span class="badge badge-blue">${count} Live</span>
+              </div>
+              <div style="font-size:0.78rem;color:#4b5563;margin-top:0.2rem;">${h.area} • ${distanceLabel(h)}</div>
+            </div>
+          `;
+        })
+        .join("");
 
       const pinsSvg = visibleHubs
         .map((h) => {
@@ -382,20 +551,25 @@
         })
         .join("");
 
-      const hubListHtml = visibleHubs
-        .map((h) => {
-          const count = liveMeds.filter((m) => m.hubId === h.id).length;
-          return `
-            <div class="map-hub-item ${h.id === selectedHub.id ? "active" : ""}" data-hub="${h.id}">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;">
-                <strong style="font-size:0.88rem;">${h.name}</strong>
-                <span class="badge badge-blue">${count} Live</span>
-              </div>
-              <div style="font-size:0.78rem;color:#4b5563;margin-top:0.2rem;">${h.area} • ${h.distance}</div>
-            </div>
-          `;
-        })
-        .join("");
+      const mapBodyHtml = useLeaflet
+        ? `<div id="leaflet-map-${containerId}" style="width:100%;height:100%;min-height:430px;"></div>`
+        : `<svg viewBox="0 0 600 420" style="width:100%;height:100%;min-height:420px;display:block;">
+            <defs><pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M 30 0 L 0 0 0 30" fill="none" stroke="#dbeafe" stroke-width="1"/></pattern></defs>
+            <rect width="600" height="420" fill="#f0f7fc"/><rect width="600" height="420" fill="url(#grid)"/>
+            <path d="M 300 0 C 315 140, 390 220, 420 420" fill="none" stroke="#bae6fd" stroke-width="22" stroke-linecap="round"/>
+            <path d="M 140 15 L 265 210 L 380 405" fill="none" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
+            <text x="20" y="395" font-family="monospace" font-size="10" fill="#475569">KIET GHAZIABAD HYPERLOCAL PILOT MAP</text>
+            ${pinsSvg}
+          </svg>`;
+
+      if (leafletMap) {
+        try { leafletMap.remove(); } catch (e) {}
+        leafletMap = null;
+      }
+
+      const dirUrl = selectedHub.lat
+        ? `https://www.google.com/maps/dir/?api=1&destination=${selectedHub.lat},${selectedHub.lng}`
+        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedHub.area)}`;
 
       container.innerHTML = `
         <div class="map-shell">
@@ -405,35 +579,9 @@
               <button class="map-filter-btn ${activeFilter === "dropoff" ? "active" : ""}" data-filter="dropoff">KIET Drop-off</button>
               <button class="map-filter-btn ${activeFilter === "ngo" ? "active" : ""}" data-filter="ngo">NGO Centers</button>
               <button class="map-filter-btn ${activeFilter === "pharmacy" ? "active" : ""}" data-filter="pharmacy">Pharmacies</button>
+              <button class="map-filter-btn" id="map-locate-btn-${containerId}" style="border-color:#0284c7;color:#0284c7;">📍 Nearest to Me</button>
             </div>
-            <svg viewBox="0 0 600 420" style="width:100%;height:100%;min-height:420px;display:block;">
-              <defs>
-                <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
-                  <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#dbeafe" stroke-width="1"/>
-                </pattern>
-              </defs>
-              <rect width="600" height="420" fill="#f0f7fc"/>
-              <rect width="600" height="420" fill="url(#grid)"/>
-
-              <!-- Hindon River subtle curve -->
-              <path d="M 300 0 C 315 140, 390 220, 420 420" fill="none" stroke="#bae6fd" stroke-width="22" stroke-linecap="round"/>
-              <text x="345" y="215" font-family="monospace" font-size="10" fill="#0284c7" transform="rotate(68 345 215)">HINDON RIVER</text>
-
-              <!-- NH-58 Meerut Road -->
-              <path d="M 140 15 L 265 210 L 380 405" fill="none" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
-              <path d="M 140 15 L 265 210 L 380 405" fill="none" stroke="#ffffff" stroke-width="2" stroke-dasharray="8 6"/>
-              <text x="155" y="45" font-family="monospace" font-size="10" font-weight="bold" fill="#334155">NH-58 MEERUT RD</text>
-
-              <!-- Link Roads to Raj Nagar Ext, Vasundhara, Vaishali -->
-              <path d="M 265 210 L 490 265 L 540 375" fill="none" stroke="#cbd5e1" stroke-width="5"/>
-              <text x="20" y="395" font-family="monospace" font-size="10" fill="#475569">KIET GHAZIABAD HYPERLOCAL PILOT MAP (LIVE)</text>
-
-              <!-- KIET Campus Highlight Zone -->
-              <circle cx="190" cy="120" r="64" fill="#10b981" fill-opacity="0.11" stroke="#10b981" stroke-dasharray="4 4"/>
-              <text x="190" y="74" text-anchor="middle" font-family="monospace" font-size="9.5" font-weight="bold" fill="#047857">KIET PILOT CORE</text>
-
-              ${pinsSvg}
-            </svg>
+            ${mapBodyHtml}
           </div>
           <div class="map-sidebar">
             <div>
@@ -443,6 +591,7 @@
               <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.6rem;">
                 <span class="badge badge-green">⏰ ${selectedHub.hours}</span>
                 <span class="badge badge-blue">🤝 ${selectedHub.partner}</span>
+                <a href="${dirUrl}" target="_blank" rel="noopener" class="badge" style="background:#111827;color:#fff;">🗺️ Directions →</a>
               </div>
               ${
                 medsAtHub.length > 0
@@ -450,13 +599,59 @@
                   : `<div style="margin-top:0.7rem;font-size:0.8rem;color:#6b7280;">Accepting drop-offs &amp; NGO pickups daily.</div>`
               }
             </div>
-            <div class="mono-label" style="margin-top:0.25rem;">All Hyperlocal Points</div>
+            <div class="mono-label" style="margin-top:0.25rem;">${userLocation ? "Sorted Closest to You" : "All Hyperlocal Points"}</div>
             <div class="map-hub-list">${hubListHtml}</div>
           </div>
         </div>
       `;
 
-      container.querySelectorAll(".map-filter-btn").forEach((btn) => {
+      if (useLeaflet) {
+        const mapEl = document.getElementById(`leaflet-map-${containerId}`);
+        if (mapEl) {
+          const centerLat = selectedHub.lat || 28.705;
+          const centerLng = selectedHub.lng || 77.425;
+          leafletMap = global.L.map(mapEl, { zoomControl: true }).setView([centerLat, centerLng], 12);
+          global.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "&copy; OpenStreetMap contributors",
+            maxZoom: 18
+          }).addTo(leafletMap);
+
+          visibleHubs.forEach((h) => {
+            if (!h.lat || !h.lng) return;
+            const color = getPinColor(h.type);
+            const count = liveMeds.filter((m) => m.hubId === h.id).length;
+            const isSel = h.id === selectedHub.id;
+            const marker = global.L.circleMarker([h.lat, h.lng], {
+              radius: isSel ? 12 : 9,
+              fillColor: color,
+              color: "#ffffff",
+              weight: 3,
+              opacity: 1,
+              fillOpacity: 0.95
+            }).addTo(leafletMap);
+            marker.bindPopup(`<strong>${h.name}</strong><br>${h.area}<br><b>${count}</b> live item(s) • ${h.hours}`);
+            marker.on("click", () => {
+              selectedHubId = h.id;
+              draw();
+            });
+            if (isSel) marker.openPopup();
+          });
+
+          if (userLocation) {
+            global.L.circleMarker([userLocation.lat, userLocation.lng], {
+              radius: 9,
+              fillColor: "#2563eb",
+              color: "#ffffff",
+              weight: 3,
+              fillOpacity: 1
+            })
+              .addTo(leafletMap)
+              .bindPopup("📍 Your Current Location");
+          }
+        }
+      }
+
+      container.querySelectorAll(".map-filter-btn[data-filter]").forEach((btn) => {
         btn.addEventListener("click", () => {
           activeFilter = btn.dataset.filter;
           draw();
@@ -468,6 +663,24 @@
           draw();
         });
       });
+      const locBtn = document.getElementById(`map-locate-btn-${containerId}`);
+      if (locBtn) {
+        locBtn.addEventListener("click", () => {
+          if (!navigator.geolocation) {
+            toast("Geolocation is not supported in this browser.", "error");
+            return;
+          }
+          toast("Finding nearest KIET / Ghaziabad hubs...", "info");
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+              draw();
+              toast("Map sorted closest to your location!", "success");
+            },
+            () => toast("Location permission declined — showing default KIET hubs.", "info")
+          );
+        });
+      }
     }
 
     draw();
@@ -477,6 +690,9 @@
   async function bootUI() {
     if (uiBooted) return;
     uiBooted = true;
+    if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
     mountHeader();
     mountFooter();
     if (!document.getElementById("ai-chat-fab")) {

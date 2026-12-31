@@ -18,7 +18,10 @@ const medicineSchema = new mongoose.Schema(
     brand: { type: String, default: "" },
     category: { type: String, default: "First Aid & OTC" },
     quantity: { type: String, default: "1 Pack" },
+    batchNumber: { type: String, default: "" },
     expiry: { type: String, default: "N/A", index: true },
+    lat: { type: Number, default: 28.7529 },
+    lng: { type: Number, default: 77.4988 },
     isHighValue: { type: Boolean, default: false },
     isCriticalDisease: { type: Boolean, default: false },
     pricingMode: { type: String, enum: ["free", "subsidized"], default: "free" },
@@ -31,10 +34,11 @@ const medicineSchema = new mongoose.Schema(
     assignedEmployee: { type: String, default: "" },
     status: {
       type: String,
-      enum: ["pending_ngo", "approved", "rejected", "reserved", "delivered"],
+      enum: ["pending_ngo", "approved", "rejected", "reserved", "delivered", "recalled"],
       default: "pending_ngo",
       index: true
     },
+    pharmacistChecklist: { type: mongoose.Schema.Types.Mixed, default: null },
     aiReport: { type: mongoose.Schema.Types.Mixed, default: {} },
     createdAtStr: { type: String, default: "" }
   },

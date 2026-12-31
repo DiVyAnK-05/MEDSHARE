@@ -6,7 +6,10 @@ const Fund = require("../models/Fund");
 const Ticket = require("../models/Ticket");
 const VolunteerNeed = require("../models/VolunteerNeed");
 const AiLog = require("../models/AiLog");
+const Notification = require("../models/Notification");
+const AuditLog = require("../models/AuditLog");
 const { recordAudit } = require("../utils/safety");
+const { dispatchNotification, getVapidPublicKey, isVapidConfigured } = require("../utils/notify");
 
 function maskRequestForUser(r, user, myMedIds) {
   const obj = typeof r.toJSON === "function" ? r.toJSON() : { ...r };
@@ -14,21 +17,38 @@ function maskRequestForUser(r, user, myMedIds) {
     return {
       ...obj,
       receiverPhone: "",
-      receiverArea: obj.receiverArea ? obj.receiverArea.split(",")[0] : ""
+      receiverArea: obj.receiverArea ? obj.receiverArea.split(",")[0] : "",
+      handoverOtp: "",
+      prescriptionImg: ""
     };
   }
   if (user.role === "admin") return obj;
-  if (user.role === "ngo" && user.ngoId === obj.ngoId) return obj;
+  if (user.role === "ngo" && user.ngoId === obj.ngoId) {
+    // NGO sees receiver info & prescription to verify, while receiver holds the secret handoverOtp
+    return { ...obj, handoverOtp: "" };
+  }
   if (user.role === "receiver" && obj.receiverId === user.userId) return obj;
   if (user.role === "donor" && myMedIds.has(obj.medId)) {
-    return { ...obj, receiverPhone: "" };
+    return { ...obj, receiverPhone: "", handoverOtp: "", prescriptionImg: "" };
   }
-  return { ...obj, receiverPhone: "", receiverArea: "" };
+  return { ...obj, receiverPhone: "", receiverArea: "", handoverOtp: "", prescriptionImg: "" };
 }
 
 async function bootstrap(req, res, next) {
   try {
-    const [ngos, medicines, requests, reviews, funds, tickets, volunteerNeeds, aiLogs] = await Promise.all([
+    const user = req.user || null;
+
+    let notifQuery = { role: "all" };
+    if (user) {
+      if (user.role === "admin") notifQuery = {};
+      else if (user.role === "ngo" && user.ngoId) {
+        notifQuery = { $or: [{ userId: user.userId }, { ngoId: user.ngoId }, { role: "all" }] };
+      } else {
+        notifQuery = { $or: [{ userId: user.userId }, { role: "all" }] };
+      }
+    }
+
+    const [ngos, medicines, requests, reviews, funds, tickets, volunteerNeeds, aiLogs, notifications, auditLogs] = await Promise.all([
       Ngo.find({}),
       Medicine.find({}).sort({ createdAt: -1 }),
       Request.find({}).sort({ createdAt: -1 }),
@@ -36,10 +56,11 @@ async function bootstrap(req, res, next) {
       Fund.find({}).sort({ createdAt: -1 }),
       Ticket.find({}).sort({ createdAt: -1 }),
       VolunteerNeed.find({}).sort({ createdAt: -1 }),
-      AiLog.find({}).sort({ createdAt: -1 }).limit(40)
+      AiLog.find({}).sort({ createdAt: -1 }).limit(40),
+      Notification.find(notifQuery).sort({ createdAt: -1 }).limit(25),
+      user && user.role === "admin" ? AuditLog.find({}).sort({ createdAt: -1 }).limit(30) : Promise.resolve([])
     ]);
 
-    const user = req.user || null;
     const medList = medicines.map((m) => m.toJSON());
     const myMedIds = new Set(user ? medList.filter((m) => m.donorUserId === user.userId).map((m) => m.id) : []);
 
@@ -61,6 +82,10 @@ async function bootstrap(req, res, next) {
       tickets: tickets.map((t) => t.toJSON()),
       volunteerNeeds: volunteerNeeds.map((v) => v.toJSON()),
       aiLogs: aiLogs.map((a) => a.toJSON()),
+      notifications: notifications.map((n) => n.toJSON()),
+      auditLogs,
+      pushEnabled: isVapidConfigured(),
+      vapidPublicKey: getVapidPublicKey(),
       ngoActivity
     });
   } catch (err) {
@@ -108,6 +133,14 @@ async function addFundDonation(req, res, next) {
       ngoThanks: "",
       date: new Date().toISOString().slice(0, 10)
     });
+    await dispatchNotification({
+      ngoId: created.ngoId,
+      role: "ngo",
+      channel: "push",
+      title: `New ₹${numAmt} Logistics Contribution!`,
+      message: `${created.donorName} contributed ₹${numAmt} for ${created.cause}. Send a thank-you note in Funds & Gratitude.`,
+      url: "/dashboard.html"
+    });
     await recordAudit(req.user, "FUND_CONTRIBUTION", "fund", created.fundId, `₹${numAmt} to ${created.ngoId}`);
     res.status(201).json({ ok: true, fund: created.toJSON() });
   } catch (err) {
@@ -137,6 +170,14 @@ async function addTicket(req, res, next) {
       reply: "",
       repliedBy: ""
     });
+    await dispatchNotification({
+      role: created.targetRole,
+      ngoId: created.targetRole === "ngo" ? created.ngoId : "",
+      channel: "push",
+      title: `New ${created.targetRole.toUpperCase()} Support Query`,
+      message: `${created.fromName}: ${created.subject}`,
+      url: "/dashboard.html"
+    });
     await recordAudit(req.user, "TICKET_CREATED", "ticket", created.ticketId, created.subject);
     res.status(201).json({ ok: true, ticket: created.toJSON() });
   } catch (err) {
@@ -158,6 +199,16 @@ async function replyTicket(req, res, next) {
     if (status && ["open", "in_review", "resolved"].includes(status)) doc.status = status;
     doc.repliedBy = repliedBy || req.user.name;
     await doc.save();
+
+    if (doc.fromUserId && doc.fromUserId !== "guest" && doc.fromUserId !== "visitor") {
+      await dispatchNotification({
+        userId: doc.fromUserId,
+        channel: "push",
+        title: `Reply on "${doc.subject}"`,
+        message: `${doc.repliedBy}: ${doc.reply}`,
+        url: "/dashboard.html"
+      });
+    }
 
     await recordAudit(req.user, "TICKET_REPLIED", "ticket", doc.ticketId, `status=${doc.status}`);
     res.json({ ok: true, ticket: doc.toJSON() });

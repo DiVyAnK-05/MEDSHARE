@@ -23,6 +23,9 @@ const requestSchema = new mongoose.Schema(
     },
     onTime: { type: Boolean, default: null },
     assignedEmployee: { type: String, default: "" },
+    prescriptionImg: { type: String, default: "" },
+    handoverOtp: { type: String, default: "" },
+    otpVerified: { type: Boolean, default: false },
     createdAtIso: { type: String, default: () => new Date().toISOString() }
   },
   {

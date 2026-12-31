@@ -94,6 +94,8 @@
       partner: "KIET NSS & Pehchaan",
       x: 34,
       y: 24,
+      lat: 28.7529,
+      lng: 77.4988,
       distance: "0.1 km from Campus",
       desc: "Primary campus drop-off locker & student volunteer desk near KIET Gate 1."
     },
@@ -106,6 +108,8 @@
       partner: "Faculty Welfare Wing",
       x: 24,
       y: 38,
+      lat: 28.7562,
+      lng: 77.4942,
       distance: "0.4 km from Campus",
       desc: "High-turnover donor cluster for unused family prescriptions & chronic care strips."
     },
@@ -118,6 +122,8 @@
       partner: "Pehchaan NGO",
       x: 56,
       y: 44,
+      lat: 28.7041,
+      lng: 77.4325,
       distance: "5.8 km from KIET",
       desc: "Lead verification & collection partner NGO handling medicine sorting and pickups."
     },
@@ -130,6 +136,8 @@
       partner: "Mantra Foundations Link",
       x: 74,
       y: 66,
+      lat: 28.6619,
+      lng: 77.3720,
       distance: "11.2 km from KIET",
       desc: "Trusted physical drop-off & quality-check pharmacy counter for Vasundhara residents."
     },
@@ -142,6 +150,8 @@
       partner: "HelpAge India (Ghaziabad)",
       x: 84,
       y: 82,
+      lat: 28.6448,
+      lng: 77.3396,
       distance: "14.5 km from KIET",
       desc: "Mobile healthcare unit hub serving elderly households & collecting surplus chronic meds."
     },
@@ -154,6 +164,8 @@
       partner: "EyeMantra Foundation",
       x: 47,
       y: 31,
+      lat: 28.7265,
+      lng: 77.4790,
       distance: "2.3 km from KIET",
       desc: "Drop-off & eye-care medicine distribution support along Meerut Road."
     }
@@ -823,6 +835,7 @@
         _backendError = "";
         _serverState = normalizeState({
           users: DEMO_USERS,
+          ngos: data.ngos && data.ngos.length ? data.ngos : NGOS,
           currentUser: data.currentUser || null,
           medicines: data.medicines || [],
           requests: data.requests || [],
@@ -831,6 +844,10 @@
           tickets: data.tickets || [],
           volunteerNeeds: data.volunteerNeeds || [],
           aiLogs: data.aiLogs || [],
+          notifications: data.notifications || [],
+          auditLogs: data.auditLogs || [],
+          pushEnabled: Boolean(data.pushEnabled),
+          vapidPublicKey: data.vapidPublicKey || "",
           ngoActivity: data.ngoActivity || {}
         });
         return _serverState;
@@ -903,6 +920,10 @@
     },
     getBackendError() {
       return _backendError;
+    },
+    getNgos() {
+      const s = loadState();
+      return s.ngos && s.ngos.length ? s.ngos : NGOS;
     },
     loadState,
     saveState,
@@ -1091,18 +1112,22 @@
       saveState(state);
       return reqObj;
     },
-    async updateRequestStatus(reqId, status, assignedEmployee, onTime) {
+    async updateRequestStatus(reqId, status, assignedEmployee, onTime, otpAttempt) {
       if (_backendOnline && global.MedShareAPI) {
-        const res = await global.MedShareAPI.requests.updateStatus(reqId, { status, assignedEmployee, onTime });
+        const res = await global.MedShareAPI.requests.updateStatus(reqId, { status, assignedEmployee, onTime, otpAttempt });
         await refreshFromServer();
         return res.request;
       }
       const state = loadState();
       const idx = state.requests.findIndex((r) => r.id === reqId);
       if (idx === -1) return null;
+      if (otpAttempt && state.requests[idx].handoverOtp && otpAttempt.trim() !== state.requests[idx].handoverOtp) {
+        throw new Error("Incorrect 4-digit Handover OTP from receiver.");
+      }
       if (status) state.requests[idx].status = status;
       if (assignedEmployee !== undefined) state.requests[idx].assignedEmployee = assignedEmployee;
       if (onTime !== undefined) state.requests[idx].onTime = onTime;
+      if (otpAttempt) state.requests[idx].otpVerified = true;
       saveState(state);
       return state.requests[idx];
     },
@@ -1209,6 +1234,107 @@
       state.volunteerNeeds[idx].volunteers = list;
       saveState(state);
       return state.volunteerNeeds[idx];
+    },
+    async applyNgoPartner(payload) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.ngos.applyPartner(payload);
+        await refreshFromServer();
+        return res;
+      }
+      const state = loadState();
+      state.ngos = state.ngos || [...NGOS];
+      const ngoId = "ngo_" + Date.now();
+      state.ngos.unshift({
+        id: ngoId,
+        name: payload.name,
+        focus: payload.focus || "Community Healthcare",
+        role: "Applicant Partner NGO",
+        area: payload.area || "Ghaziabad",
+        employees: [payload.pharmacistName || "Lead Pharmacist"],
+        verifiedCount: 0,
+        deliveredMonthly: 0,
+        onTimeRate: 100,
+        weeklyLogins: 0,
+        darpanId: payload.darpanId || "",
+        pharmacistRegNo: payload.pharmacistRegNo || "",
+        approvalStatus: "pending"
+      });
+      saveState(state);
+      return { ok: true, message: "Application saved locally for review." };
+    },
+    async addNgoStaff(staffName) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.ngos.addStaffRunner(staffName);
+        await refreshFromServer();
+        return res.ngo;
+      }
+      const state = loadState();
+      const user = state.currentUser;
+      const list = state.ngos || NGOS;
+      const target = list.find((n) => n.id === user?.ngoId);
+      if (target && !target.employees.includes(staffName)) target.employees.push(staffName);
+      saveState(state);
+      return target;
+    },
+    async setNgoApproval(ngoId, approvalStatus) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.admin.setNgoApproval(ngoId, approvalStatus);
+        await refreshFromServer();
+        return res.ngo;
+      }
+      const state = loadState();
+      const list = state.ngos || NGOS;
+      const target = list.find((n) => n.id === ngoId);
+      if (target) target.approvalStatus = approvalStatus;
+      saveState(state);
+      return target;
+    },
+    async recallBatch(payload) {
+      if (_backendOnline && global.MedShareAPI) {
+        const res = await global.MedShareAPI.admin.recallBatch(payload);
+        await refreshFromServer();
+        return res;
+      }
+      const state = loadState();
+      const med = state.medicines.find((m) => m.id === payload.medId || (payload.batchNumber && m.batchNumber === payload.batchNumber));
+      if (med) med.status = "recalled";
+      saveState(state);
+      return { ok: true, message: "Batch recalled locally." };
+    },
+    async markNotificationsRead() {
+      if (_backendOnline && global.MedShareAPI) {
+        try {
+          await global.MedShareAPI.notifications.markAllRead();
+          await refreshFromServer();
+        } catch (e) {}
+        return;
+      }
+      const state = loadState();
+      (state.notifications || []).forEach((n) => (n.read = true));
+      saveState(state);
+    },
+    async enableBrowserPush() {
+      if (!("Notification" in window)) {
+        return { ok: false, error: "This browser does not support pop-up notifications." };
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") {
+        return { ok: false, error: "Notification permission was denied in browser settings." };
+      }
+      if ("serviceWorker" in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.register("/sw.js");
+          const s = loadState();
+          if (_backendOnline && s.pushEnabled && s.vapidPublicKey && "PushManager" in window) {
+            const sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: s.vapidPublicKey
+            });
+            await global.MedShareAPI.notifications.subscribe(sub.toJSON());
+          }
+        } catch (e) {}
+      }
+      return { ok: true };
     }
   };
 })(window);
